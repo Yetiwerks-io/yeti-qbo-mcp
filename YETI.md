@@ -25,7 +25,7 @@ gives Claude read/write access to QuickBooks Online.
 
 | Change | Upstream status |
 |---|---|
-| `linked_txn` on `create_deposit` / `edit_deposit` lines. Clears customer Payments out of Undeposited Funds; Payment-linked lines are sent in the bare shape QBO requires (no DetailType/AccountRef). | PR opened to upstream (`feat/deposit-linked-txn`) |
+| `linked_txn` on `create_deposit` / `edit_deposit` lines. Clears customer Payments out of Undeposited Funds; Payment-linked lines are sent in the bare shape QBO requires (no DetailType/AccountRef). | [laf-rge/quickbooks-mcp#79](https://github.com/laf-rge/quickbooks-mcp/pull/79) (open) |
 
 Once upstream merges a change, drop it from this table.
 
