@@ -6,6 +6,7 @@ import { formatQboError } from "../utils/errors.js";
 import { runWithAuthRetry } from "./auth-retry.js";
 import { toolDefinitions as allToolDefinitions } from "./definitions.js";
 import { validateToolArguments, ToolArgumentError, type ToolSchema } from "./validate.js";
+import { disabledReason } from "./safety.js";
 import {
   handleGetCompanyInfo,
   handleQuery,
@@ -51,6 +52,7 @@ import {
 } from "./handlers/index.js";
 
 export { toolDefinitions } from "./definitions.js";
+export { getEnabledToolDefinitions } from "./safety.js";
 
 type ToolResult = { content: Array<{ type: string; text: string }>; isError?: boolean };
 type ToolHandler = (client: QuickBooks, args: Record<string, unknown>) => Promise<ToolResult>;
@@ -109,6 +111,16 @@ export async function executeTool(
   name: string,
   args: Record<string, unknown>
 ): Promise<ToolResult> {
+  // Write-safety switches (QBO_DISABLE_* / QBO_READ_ONLY). Hiding a tool from
+  // tools/list is not enough on its own: a client that already knows the name
+  // could still call it. Checked first, before validation or any client lookup,
+  // and against the environment as it is now rather than at module load, so
+  // flags loaded from .env after the imports ran still apply. See safety.ts.
+  const refusal = disabledReason(name);
+  if (refusal) {
+    return { content: [{ type: "text", text: refusal }], isError: true };
+  }
+
   // Enforce the advertised input schema before anything runs. The MCP server
   // does not do this for us, and a silently-dropped argument is worse than a
   // rejected call: the tool succeeds having done something else. See validate.ts.
