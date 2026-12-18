@@ -26,8 +26,24 @@ gives Claude read/write access to QuickBooks Online.
 | Change | Upstream status |
 |---|---|
 | `linked_txn` on `create_deposit` / `edit_deposit` lines. Clears customer Payments out of Undeposited Funds; Payment-linked lines are sent in the bare shape QBO requires (no DetailType/AccountRef). | [laf-rge/quickbooks-mcp#79](https://github.com/laf-rge/quickbooks-mcp/pull/79) (open) |
+| Write-safety switches: `QBO_DISABLE_WRITE`, `QBO_DISABLE_UPDATE`, `QBO_DISABLE_DELETE`, `QBO_READ_ONLY`. Categories come from tool annotations and fail closed; enforced at dispatch and in the Lambda allow-list. | `feat/write-safety-switches` (not yet proposed) |
+| Safer `delete_entity`: two-step signed confirmation token bound to record, action, SyncToken and company; voids where QBO allows (invoice, sales receipt, refund receipt, payment, bill payment), deactivates name lists (customer, vendor, employee, item), deletes the rest. `confirm: true` alone no longer acts. `QBO_CONFIRM_SECRET` for multi-container deployments. | `feat/safer-deletes` (not yet proposed) |
+| Attachments: `upload_attachment` (single multipart request, path or base64), `get_attachment`, `list_attachments`, `edit_attachment`, `download_attachment`. `QBO_ATTACHMENT_BASE_DIR`, `QBO_ATTACHMENT_MAX_BYTES`. | `feat/attachables` (not yet proposed) |
+| Report tools: `get_aging` (A/R + A/P, summary + detail, parsed buckets, reconciled totals) and `get_entity_ranking` (sales by customer, expenses by vendor, ranked with share). | `feat/report-tools` (not yet proposed) |
+| Sales forms: estimates (+ `send_estimate`), `send_invoice`, credit memos, refund receipts; shared sales-line module; class on invoice/sales-receipt lines with a warning when QBO drops it; `resolveItem` finds by Id. | `feat/sales-forms` (not yet proposed) |
+| Purchase orders: create/get/edit + `send_purchase_order`. | `feat/purchase-orders` (not yet proposed) |
+| Time activities: create/get/edit. | `feat/time-activities` (not yet proposed) |
+| `get_payment` / `edit_payment` (header edits and re-application to invoices). | `feat/payment-get-edit` (not yet proposed) |
+| Name lists: items, employees (no SSN in or out), classes and departments (create/edit; get for items/employees). | `feat/name-list-entities` (not yet proposed) |
 
 Once upstream merges a change, drop it from this table.
+
+The 2026-12-18 batch was ported from ideas in Intuit's official QBO MCP server
+(Apache-2.0; behaviour only, no code copied). Decisions, skipped items and the
+QBO behaviours still unverified against a live company are in
+[`docs/yeti/intuit-port-2026-12.md`](docs/yeti/intuit-port-2026-12.md). The
+`feat/*` branches are independent of each other; `yeti` reconciles them (every
+new transaction type is wired into the token-confirmed `delete_entity`).
 
 ## Keeping up to date with upstream
 
