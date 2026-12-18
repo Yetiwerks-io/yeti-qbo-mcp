@@ -31,6 +31,8 @@ export {
   resolveAccountRef,
   resolveVendorRef,
   resolveEmployeeRef,
+  resolveClassRef,
+  resolveDepartmentRef,
   normalizeEntityKind,
   ENTITY_KINDS,
   toQboRef,

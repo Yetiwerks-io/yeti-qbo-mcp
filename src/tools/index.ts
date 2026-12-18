@@ -52,6 +52,10 @@ import {
   handleCreateEmployee,
   handleGetEmployee,
   handleEditEmployee,
+  handleCreateClass,
+  handleEditClass,
+  handleCreateDepartment,
+  handleEditDepartment,
   handleDeleteEntity,
   handleAuthenticate,
 } from "./handlers/index.js";
@@ -110,6 +114,10 @@ toolHandlers.set("edit_item", (client, args) => handleEditItem(client, args as P
 toolHandlers.set("create_employee", (client, args) => handleCreateEmployee(client, args as Parameters<typeof handleCreateEmployee>[1]));
 toolHandlers.set("get_employee", (client, args) => handleGetEmployee(client, args as { id: string }));
 toolHandlers.set("edit_employee", (client, args) => handleEditEmployee(client, args as Parameters<typeof handleEditEmployee>[1]));
+toolHandlers.set("create_class", (client, args) => handleCreateClass(client, args as Parameters<typeof handleCreateClass>[1]));
+toolHandlers.set("edit_class", (client, args) => handleEditClass(client, args as Parameters<typeof handleEditClass>[1]));
+toolHandlers.set("create_department", (client, args) => handleCreateDepartment(client, args as Parameters<typeof handleCreateDepartment>[1]));
+toolHandlers.set("edit_department", (client, args) => handleEditDepartment(client, args as Parameters<typeof handleEditDepartment>[1]));
 toolHandlers.set("delete_entity", (client, args) => handleDeleteEntity(client, args as Parameters<typeof handleDeleteEntity>[1]));
 
 const schemasByTool = new Map<string, ToolSchema>(

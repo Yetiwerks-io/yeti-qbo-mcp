@@ -2303,4 +2303,64 @@ export const toolDefinitions = [
       required: ["id"],
     },
   },
+  {
+    name: "create_class",
+    annotations: { title: "Create QuickBooks class", ...CREATE },
+    description: "Create a class (class tracking, e.g. a location or business segment). Give parent_ref (name, full 'Parent:Child' name, or ID) to nest it. Read classes with query (SELECT * FROM Class).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "Class name (no colons; use parent_ref to nest)" },
+        parent_ref: { type: "string", description: "Parent class name or ID (omit for top level)" },
+        draft: { type: "boolean", description: "Preview only (default: true)" },
+      },
+      required: ["name"],
+    },
+  },
+  {
+    name: "edit_class",
+    annotations: { title: "Edit QuickBooks class", ...EDIT },
+    description: "Rename a class, move it under another parent, or set active=false to deactivate it (QuickBooks keeps it on past transactions). Moving back to the top level is done in QuickBooks.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Class ID" },
+        name: { type: "string" },
+        parent_ref: { type: "string", description: "New parent class name or ID" },
+        active: { type: "boolean" },
+        draft: { type: "boolean", description: "Preview only (default: true)" },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "create_department",
+    annotations: { title: "Create QuickBooks department", ...CREATE },
+    description: "Create a department (shown as Location in many companies). Give parent_ref (name, full 'Parent:Child' name, or ID) to nest it. Read departments with query (SELECT * FROM Department).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "Department name (no colons; use parent_ref to nest)" },
+        parent_ref: { type: "string", description: "Parent department name or ID (omit for top level)" },
+        draft: { type: "boolean", description: "Preview only (default: true)" },
+      },
+      required: ["name"],
+    },
+  },
+  {
+    name: "edit_department",
+    annotations: { title: "Edit QuickBooks department", ...EDIT },
+    description: "Rename a department, move it under another parent, or set active=false to deactivate it (QuickBooks keeps it on past transactions). Moving back to the top level is done in QuickBooks.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Department ID" },
+        name: { type: "string" },
+        parent_ref: { type: "string", description: "New parent department name or ID" },
+        active: { type: "boolean" },
+        draft: { type: "boolean", description: "Preview only (default: true)" },
+      },
+      required: ["id"],
+    },
+  },
 ];

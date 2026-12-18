@@ -12,7 +12,14 @@
 // internal Id first, which the handler chain deliberately does not (handlers take
 // account_id as its own parameter).
 
-import type { AccountCache, VendorCache, EmployeeCache, CachedAccount } from "../types/index.js";
+import type {
+  AccountCache,
+  VendorCache,
+  EmployeeCache,
+  CachedAccount,
+  ClassCache,
+  DepartmentCache,
+} from "../types/index.js";
 
 // QBO ref shape. Accounts carry AcctNum along because callers echo it back in
 // their reports.
@@ -163,4 +170,53 @@ export function resolveEmployeeRef(cache: EmployeeCache, nameOrId: string): Vend
   if (byPartial) return { value: byPartial.Id, name: byPartial.DisplayName };
 
   throw new Error(`Employee not found: "${nameOrId}"`);
+}
+
+// Classes and departments are both nested name lists ("Parent:Child") that
+// share a resolution rule: internal Id, then exact Name or FullyQualifiedName,
+// then a partial FullyQualifiedName. The ref name is the fully qualified one,
+// so a sub-class shows up as "North:Retail" rather than an ambiguous "Retail".
+interface HierarchyCache {
+  items: Array<{ Id: string; Name: string; FullyQualifiedName?: string }>;
+  byId: Map<string, { Id: string; Name: string; FullyQualifiedName?: string }>;
+  byName: Map<string, { Id: string; Name: string; FullyQualifiedName?: string }>;
+}
+
+function resolveHierarchyRef(
+  cache: HierarchyCache,
+  nameOrId: string,
+  label: string
+): { value: string; name: string } {
+  const toRef = (x: { Id: string; Name: string; FullyQualifiedName?: string }) => ({
+    value: x.Id,
+    name: x.FullyQualifiedName || x.Name,
+  });
+  const byId = cache.byId.get(nameOrId);
+  if (byId) return toRef(byId);
+
+  const key = nameOrId.toLowerCase();
+  // The class cache indexes both Name and FullyQualifiedName; the department
+  // cache only Name, so fall back to a fully-qualified scan.
+  const exact =
+    cache.byName.get(key) ??
+    cache.items.find((x) => x.FullyQualifiedName?.toLowerCase() === key);
+  if (exact) return toRef(exact);
+
+  const partial = cache.items.find((x) => (x.FullyQualifiedName || x.Name).toLowerCase().includes(key));
+  if (partial) return toRef(partial);
+
+  throw new Error(`${label} not found: "${nameOrId}"`);
+}
+
+// Resolve a class (location/Class tracking) by Id, name, or partial
+// fully-qualified name to a QBO ClassRef.
+export function resolveClassRef(cache: ClassCache, nameOrId: string): { value: string; name: string } {
+  return resolveHierarchyRef(cache, nameOrId, "Class");
+}
+
+// Same rule for departments (shown as "Locations" in many QBO companies).
+// Unlike resolveDepartmentId in cache.ts, a miss throws instead of passing the
+// input through to QuickBooks.
+export function resolveDepartmentRef(cache: DepartmentCache, nameOrId: string): { value: string; name: string } {
+  return resolveHierarchyRef(cache, nameOrId, "Department");
 }

@@ -348,6 +348,11 @@ QBO_INLINE_OUTPUT=true
 | `create_employee` | Create an employee record (name, contact, address, hire date, employee number, bill rate); never takes an SSN |
 | `get_employee` | Fetch an employee by ID (SSN and birth date withheld) |
 | `edit_employee` | Sparse-update an employee; `active: false` deactivates. The masked SSN is never sent back |
+| **Classes & Departments** | |
+| `create_class` | Create a class, optionally nested under a parent class |
+| `edit_class` | Rename, re-parent, or deactivate (`active: false`) a class |
+| `create_department` | Create a department/location, optionally nested under a parent |
+| `edit_department` | Rename, re-parent, or deactivate (`active: false`) a department/location |
 | **Delete** | |
 | `delete_entity` | Delete any transaction (journal entry, bill, invoice, deposit, sales receipt, expense, vendor credit, bill payment) |
 
