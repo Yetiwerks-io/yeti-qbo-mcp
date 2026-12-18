@@ -183,7 +183,7 @@ export const toolDefinitions = [
   {
     name: "get_report",
     annotations: { title: "Run QuickBooks report", ...READ },
-    description: "Run a QuickBooks report that has no dedicated tool: A/R and A/P aging, customer and vendor balances, transaction lists, general ledger, journal, sales by customer/item/class/department, cash flow, and detail variants. Answers what is outstanding and how old it is, which the entity query tools cannot — a report sees postings that carry no account reference in entity JSON. Profit and Loss, Balance Sheet and Trial Balance have their own tools.",
+    description: "Run a QuickBooks report that has no dedicated tool: A/R and A/P aging, customer and vendor balances, transaction lists, general ledger, journal, sales by customer/item/class/department, cash flow, and detail variants. Answers what is outstanding and how old it is, which the entity query tools cannot — a report sees postings that carry no account reference in entity JSON. Profit and Loss, Balance Sheet and Trial Balance have their own tools. For aging totals, past-due amounts, most-overdue ranking or days past due per open item use get_aging; to rank customers by sales or vendors by expenses use get_entity_ranking.",
     inputSchema: {
       type: "object",
       properties: {
@@ -242,6 +242,140 @@ export const toolDefinitions = [
         include_raw: {
           type: "boolean",
           description: "Append the raw report payload. Off by default; the table already carries the numbers.",
+        },
+      },
+      required: ["report"],
+    },
+  },
+  {
+    name: "get_aging",
+    annotations: { title: "Get QuickBooks A/R or A/P aging", ...READ },
+    description: "A/R or A/P aging with the arithmetic done: totals and share of the ledger per bucket, total past due, and customers/vendors sorted most overdue first (largest amount in the oldest bucket leads). detail: true lists each open invoice/bill with its due date and days past due, grouped by customer/vendor, oldest first. Bucket columns come from the report, so aging_period/num_periods are honoured. Totals are reconciled against the report's own total row and a warning is shown if they differ. For the report as QuickBooks lays it out, use get_report.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        ledger: {
+          type: "string",
+          enum: ["receivables", "payables"],
+          description: "'receivables' (A/R, customers) or 'payables' (A/P, vendors).",
+        },
+        detail: {
+          type: "boolean",
+          description: "List open items with days past due instead of one row per customer/vendor. Default false.",
+        },
+        report_date: {
+          type: "string",
+          description: "YYYY-MM-DD as-of date. Default today.",
+        },
+        aging_method: {
+          type: "string",
+          enum: ["Report_Date", "Current"],
+          description: "Age to the report date (default) or to today.",
+        },
+        aging_period: {
+          type: "number",
+          description: "Days per aging bucket. QuickBooks default 30.",
+        },
+        num_periods: {
+          type: "number",
+          description: "Number of past-due buckets. QuickBooks default 4.",
+        },
+        past_due: {
+          type: "number",
+          description: "QuickBooks' own past_due criterion (days), passed through to the report.",
+        },
+        customer: {
+          type: "string",
+          description: "Receivables only: customer name or ID.",
+        },
+        vendor: {
+          type: "string",
+          description: "Payables only: vendor name or ID.",
+        },
+        department: {
+          type: "string",
+          description: "Department/location name or ID.",
+        },
+        min_balance: {
+          type: "number",
+          description: "Keep customers/vendors whose open balance is at least this many dollars.",
+        },
+        only_past_due: {
+          type: "boolean",
+          description: "Keep only customers/vendors (or, with detail, items) that are past due.",
+        },
+        min_days_overdue: {
+          type: "number",
+          description: "Detail only: keep items at least this many days past due.",
+        },
+        sort: {
+          type: "string",
+          enum: ["overdue", "balance", "name"],
+          description: "Summary only. Default 'overdue'.",
+        },
+        offset: {
+          type: "number",
+          description: "Skip this many rows (detail: items) — for continuing past the window.",
+        },
+        limit: {
+          type: "number",
+          description: "Rows shown (detail: items). Default 50 (detail 100), max 1000. Totals always cover everything.",
+        },
+        include_raw: {
+          type: "boolean",
+          description: "Append the parsed rows and raw report payload. Off by default.",
+        },
+      },
+      required: ["ledger"],
+    },
+  },
+  {
+    name: "get_entity_ranking",
+    annotations: { title: "Rank QuickBooks customers or vendors", ...READ },
+    description: "Rank customers by sales (Sales by Customer) or vendors by expense (Expenses by Vendor) for a period: top N with amount, share of the total and cumulative share, plus an 'all others' line. Answers 'who are my biggest customers/vendors' and 'how concentrated is it'. Total reconciled against the report's own total row.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        report: {
+          type: "string",
+          enum: ["customer_sales", "vendor_expenses"],
+        },
+        start_date: {
+          type: "string",
+          description: "YYYY-MM-DD.",
+        },
+        end_date: {
+          type: "string",
+          description: "YYYY-MM-DD.",
+        },
+        date_macro: {
+          type: "string",
+          description: "Named period instead of dates, e.g. 'Last Month'.",
+        },
+        accounting_method: {
+          type: "string",
+          enum: ["Accrual", "Cash"],
+          description: "Default Accrual.",
+        },
+        department: {
+          type: "string",
+          description: "Department/location name or ID.",
+        },
+        roll_up: {
+          type: "boolean",
+          description: "Rank a parent customer as one line including its sub-customers. Default false.",
+        },
+        top: {
+          type: "number",
+          description: "How many to list. Default 10, max 500.",
+        },
+        offset: {
+          type: "number",
+          description: "Start at this rank (0-based), to page past the first top N.",
+        },
+        include_raw: {
+          type: "boolean",
+          description: "Append the full ranking and raw report payload. Off by default.",
         },
       },
       required: ["report"],
