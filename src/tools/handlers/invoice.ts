@@ -21,6 +21,7 @@ import {
   type QboSalesLine,
   type ClassRequest,
 } from "./sales-lines.js";
+import { sendSalesForm } from "./sales-form.js";
 
 export async function handleCreateInvoice(
   client: QuickBooks,
@@ -440,4 +441,20 @@ export async function handleEditInvoice(
   return {
     content: [{ type: "text", text: withWarning(formatUpdateResult("Invoice", id, current.SyncToken, result.SyncToken, qboUrl), warning) }],
   };
+}
+
+export async function handleSendInvoice(
+  client: QuickBooks,
+  args: { id: string; send_to?: string; allow_resend?: boolean; draft?: boolean }
+): Promise<{ content: Array<{ type: string; text: string }> }> {
+  return sendSalesForm(client, {
+    label: "Invoice",
+    getMethod: "getInvoice",
+    sendMethod: "sendInvoicePdf",
+    urlPath: "invoice",
+    summarize: (e) => [
+      `Due Date: ${(e.DueDate as string | undefined) || "(none)"}`,
+      `Balance: $${((e.Balance as number | undefined) ?? 0).toFixed(2)}`,
+    ],
+  }, args);
 }

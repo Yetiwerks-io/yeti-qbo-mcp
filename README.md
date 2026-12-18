@@ -324,6 +324,7 @@ QBO_INLINE_OUTPUT=true
 | `create_invoice` | Create an invoice with item lines (customer required; lines take `class_name`) |
 | `get_invoice` | Fetch an invoice by ID |
 | `edit_invoice` | Modify an existing invoice |
+| `send_invoice` | Email an invoice PDF to the customer (draft preview shows the recipient; refuses a resend unless asked) |
 | **Estimates** | |
 | `create_estimate` | Create an estimate with item lines (customer required; lines take `class_name`) |
 | `get_estimate` | Fetch an estimate by ID |

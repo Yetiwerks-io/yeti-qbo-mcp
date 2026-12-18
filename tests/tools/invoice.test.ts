@@ -12,6 +12,7 @@ import {
   handleCreateInvoice,
   handleEditInvoice,
   handleGetInvoice,
+  handleSendInvoice,
 } from "../../src/tools/handlers/invoice.js";
 import { fakeSalesClient, storedSalesTxn, textOf } from "./sales-fakes.js";
 
@@ -173,5 +174,34 @@ describe("get_invoice", () => {
     const text = textOf(await handleGetInvoice(client, { id: "77" }));
     assert.match(text, /Line 1: Services \(Qty: 1 × \$100\.00\) = \$100\.00 "Consulting"/);
     assert.match(text, /SubTotal: \$100\.00/);
+  });
+});
+
+describe("send_invoice", () => {
+  const entities = {
+    Invoice: storedSalesTxn({ BillEmail: { Address: "ap@example.com" }, DueDate: "2026-03-01", Balance: 100, EmailStatus: "NeedToSend" }),
+  };
+
+  it("previews the recipient and summary and never sends on draft", async () => {
+    const { client, rec } = fakeSalesClient({ entities });
+    const text = textOf(await handleSendInvoice(client, { id: "77", send_to: "billing@example.com" }));
+    assert.match(text, /DRAFT - Send Invoice Preview/);
+    assert.match(text, /Recipient: billing@example\.com \(override\)/);
+    assert.match(text, /Due Date: 2026-03-01/);
+    assert.match(text, /Balance: \$100\.00/);
+    assert.equal(rec.sent.length, 0);
+  });
+
+  it("sends through sendInvoicePdf when draft=false", async () => {
+    const { client, rec } = fakeSalesClient({ entities });
+    const text = textOf(await handleSendInvoice(client, { id: "77", send_to: "billing@example.com", draft: false }));
+    assert.deepEqual(rec.sent, [{ entity: "Invoice", id: "77", sendTo: "billing%40example.com" }]);
+    assert.match(text, /Invoice 77 emailed to billing@example\.com/);
+  });
+
+  it("refuses an invoice already emailed unless allow_resend", async () => {
+    const { client, rec } = fakeSalesClient({ entities: { Invoice: { ...entities.Invoice, EmailStatus: "EmailSent" } } });
+    await assert.rejects(handleSendInvoice(client, { id: "77", draft: false }), /already emailed/);
+    assert.equal(rec.sent.length, 0);
   });
 });

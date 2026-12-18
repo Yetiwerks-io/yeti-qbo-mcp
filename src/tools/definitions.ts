@@ -1424,6 +1424,16 @@ export const toolDefinitions = [
     },
   },
   {
+    name: "send_invoice",
+    annotations: { title: "Email QuickBooks invoice", ...CREATE },
+    description: "Email an invoice's PDF to the customer from QuickBooks. Defaults to draft=true, which shows the recipient and an invoice summary (total, balance, due date) without sending; draft=false sends. Refuses an invoice that was already emailed unless allow_resend=true, since every send emails the customer again.",
+    inputSchema: {
+      type: "object",
+      properties: SEND_FORM_PROPERTIES,
+      required: ["id"],
+    },
+  },
+  {
     name: "create_estimate",
     annotations: { title: "Create QuickBooks estimate", ...CREATE },
     description: "Create an estimate (quote) for a customer. Accepts item/customer/department/class names (will lookup IDs automatically). customer_name or customer_id is REQUIRED. Lines use SalesItemLineDetail (product/service references). An estimate does not post to the books. Returns estimate details and a link to view in QuickBooks.",

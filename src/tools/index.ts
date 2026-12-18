@@ -33,6 +33,7 @@ import {
   handleCreateInvoice,
   handleGetInvoice,
   handleEditInvoice,
+  handleSendInvoice,
   handleCreateEstimate,
   handleGetEstimate,
   handleEditEstimate,
@@ -89,6 +90,7 @@ toolHandlers.set("edit_sales_receipt", (client, args) => handleEditSalesReceipt(
 toolHandlers.set("create_invoice", (client, args) => handleCreateInvoice(client, args as Parameters<typeof handleCreateInvoice>[1]));
 toolHandlers.set("get_invoice", (client, args) => handleGetInvoice(client, args as { id: string }));
 toolHandlers.set("edit_invoice", (client, args) => handleEditInvoice(client, args as Parameters<typeof handleEditInvoice>[1]));
+toolHandlers.set("send_invoice", (client, args) => handleSendInvoice(client, args as Parameters<typeof handleSendInvoice>[1]));
 toolHandlers.set("create_estimate", (client, args) => handleCreateEstimate(client, args as Parameters<typeof handleCreateEstimate>[1]));
 toolHandlers.set("get_estimate", (client, args) => handleGetEstimate(client, args as { id: string }));
 toolHandlers.set("edit_estimate", (client, args) => handleEditEstimate(client, args as Parameters<typeof handleEditEstimate>[1]));
