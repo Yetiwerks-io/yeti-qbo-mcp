@@ -77,6 +77,7 @@ declare module "node-quickbooks" {
     createVendor(vendor: object, callback: Callback<unknown>): void;
     createVendorCredit(vendorCredit: object, callback: Callback<unknown>): void;
     createBillPayment(billPayment: object, callback: Callback<unknown>): void;
+    createPurchaseOrder(purchaseOrder: object, callback: Callback<unknown>): void;
 
     // Get methods (single entity by ID)
     getJournalEntry(id: string, callback: Callback<unknown>): void;
@@ -89,6 +90,7 @@ declare module "node-quickbooks" {
     getVendor(id: string, callback: Callback<unknown>): void;
     getVendorCredit(id: string, callback: Callback<unknown>): void;
     getBillPayment(id: string, callback: Callback<unknown>): void;
+    getPurchaseOrder(id: string, callback: Callback<unknown>): void;
 
     // Update methods
     updateJournalEntry(journalEntry: object, callback: Callback<unknown>): void;
@@ -100,6 +102,10 @@ declare module "node-quickbooks" {
     updateCustomer(customer: object, callback: Callback<unknown>): void;
     updateVendor(vendor: object, callback: Callback<unknown>): void;
     updateVendorCredit(vendorCredit: object, callback: Callback<unknown>): void;
+    updatePurchaseOrder(purchaseOrder: object, callback: Callback<unknown>): void;
+
+    // Email. sendTo is appended to the URL unencoded — callers must encode it.
+    sendPurchaseOrder(id: string, sendTo: string | undefined, callback: Callback<unknown>): void;
 
     // Delete methods
     deleteJournalEntry(idOrEntity: object | string, callback: Callback<unknown>): void;
@@ -110,6 +116,7 @@ declare module "node-quickbooks" {
     deletePurchase(idOrEntity: object | string, callback: Callback<unknown>): void;
     deleteVendorCredit(idOrEntity: object | string, callback: Callback<unknown>): void;
     deleteBillPayment(idOrEntity: object | string, callback: Callback<unknown>): void;
+    deletePurchaseOrder(idOrEntity: object | string, callback: Callback<unknown>): void;
 
     // Reports. Every report* method node-quickbooks declares that works on a
     // US company; get_report dispatches through src/reports/catalog.ts by name,

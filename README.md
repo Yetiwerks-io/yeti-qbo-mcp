@@ -312,6 +312,11 @@ QBO_INLINE_OUTPUT=true
 | `create_bill` | Create a vendor bill (lines take `customer_name`) |
 | `get_bill` | Fetch a bill by ID |
 | `edit_bill` | Modify an existing bill |
+| **Purchase Orders** | |
+| `create_purchase_order` | Create a purchase order (account or item lines; non-posting, no A/P account) |
+| `get_purchase_order` | Fetch a purchase order by ID, including status and bills it was received into |
+| `edit_purchase_order` | Sparse-edit a purchase order: header, status (Open/Closed), ship-to, lines |
+| `send_purchase_order` | Email a purchase order to the vendor (draft preview shows the recipient) |
 | **Expenses** | |
 | `create_expense` | Create an expense (Cash, Check, or Credit Card; payee may be a vendor, customer, or employee) |
 | `get_expense` | Fetch an expense by ID |
@@ -341,7 +346,7 @@ QBO_INLINE_OUTPUT=true
 | `create_vendor` | Create a vendor (contact, billing address, terms, account number, 1099 flag) |
 | `edit_vendor` | Sparse-update a vendor; `active: false` deactivates. Read vendors with `query` |
 | **Delete** | |
-| `delete_entity` | Delete any transaction (journal entry, bill, invoice, deposit, sales receipt, expense, vendor credit, bill payment) |
+| `delete_entity` | Delete any transaction (journal entry, bill, invoice, deposit, sales receipt, expense, vendor credit, bill payment, purchase order) |
 
 ### Naming Vendors, Customers, and Employees
 
