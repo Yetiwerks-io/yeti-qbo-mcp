@@ -24,6 +24,7 @@ export { handleCreateSalesReceipt, handleGetSalesReceipt, handleEditSalesReceipt
 export { handleCreateInvoice, handleGetInvoice, handleEditInvoice, handleSendInvoice } from './invoice.js';
 export { handleCreateEstimate, handleGetEstimate, handleEditEstimate, handleSendEstimate } from './estimate.js';
 export { handleCreateCreditMemo, handleGetCreditMemo, handleEditCreditMemo } from './credit-memo.js';
+export { handleCreateRefundReceipt, handleGetRefundReceipt, handleEditRefundReceipt } from './refund-receipt.js';
 export { handleCreateDeposit, handleGetDeposit, handleEditDeposit } from './deposit.js';
 export { handleCreateVendorCredit, handleGetVendorCredit, handleEditVendorCredit } from './vendor-credit.js';
 export { handleCreateBillPayment, handleGetBillPayment } from './bill-payment.js';

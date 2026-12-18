@@ -1614,6 +1614,98 @@ export const toolDefinitions = [
     },
   },
   {
+    name: "create_refund_receipt",
+    annotations: { title: "Create QuickBooks refund receipt", ...CREATE },
+    description: "Create a refund receipt: money paid back to a customer on the spot (the reverse of a sales receipt). refund_from_account is REQUIRED — the bank, credit card or other current asset account the refund is paid out of. Accepts item/customer/department/class/payment-method names (will lookup IDs automatically). Lines use SalesItemLineDetail with positive amounts for what is refunded. Returns refund details and a link to view in QuickBooks.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        txn_date: {
+          type: "string",
+          description: "Refund date in YYYY-MM-DD format",
+        },
+        ...SALES_FORM_HEADER_PROPERTIES,
+        refund_from_account: {
+          type: "string",
+          description: "Account the refund is paid from (name or number), e.g. '1000' or 'Checking'. Must be a Bank, Credit Card or Other Current Asset account.",
+        },
+        payment_method: {
+          type: "string",
+          description: "Payment method name or ID (e.g., 'Check', 'Cash'). Optional.",
+        },
+        lines: {
+          type: "array",
+          description: "Line items being refunded. Each references an item (product/service). Provide item_name OR item_id.",
+          items: {
+            type: "object",
+            properties: SALES_LINE_PROPERTIES,
+            required: [],
+          },
+        },
+        draft: {
+          type: "boolean",
+          description: "If true, validate and show preview without creating (default: true)",
+        },
+      },
+      required: ["txn_date", "refund_from_account", "lines"],
+    },
+  },
+  {
+    name: "get_refund_receipt",
+    annotations: { title: "Get QuickBooks refund receipt", ...READ },
+    description: "Fetch a single refund receipt by ID with full details including SyncToken (needed for edits), the account refunded from, payment method, and lines.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string",
+          description: "The refund receipt ID",
+        },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "edit_refund_receipt",
+    annotations: { title: "Edit QuickBooks refund receipt", ...EDIT_LINES },
+    description: "Modify an existing refund receipt. Can update date, customer, department, memos, email, reference number, refund-from account, payment method, and/or lines. For lines: provide line_id to update an existing line, omit line_id to add a new line (requires item_name), set delete=true to remove.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string",
+          description: "Refund receipt ID to edit",
+        },
+        txn_date: {
+          type: "string",
+          description: "New date, YYYY-MM-DD",
+        },
+        ...SALES_FORM_HEADER_PROPERTIES,
+        refund_from_account: {
+          type: "string",
+          description: "New account the refund is paid from (Bank, Credit Card or Other Current Asset)",
+        },
+        payment_method: {
+          type: "string",
+          description: "New payment method name or ID",
+        },
+        lines: {
+          type: "array",
+          description: "Line modifications. Provide line_id to update an existing line, omit to add a new line.",
+          items: {
+            type: "object",
+            properties: SALES_LINE_CHANGE_PROPERTIES,
+          },
+        },
+        draft: {
+          type: "boolean",
+          description: "If true, validate and show preview without saving (default: true)",
+        },
+      },
+      required: ["id"],
+    },
+  },
+  {
     name: "create_deposit",
     annotations: { title: "Create QuickBooks deposit", ...CREATE },
     description: "Create a bank deposit. Accepts account/department/entity names (will lookup IDs automatically). Lines represent the sources of the deposit — amounts can be positive (income) or negative (fees, deductions). Each line may name the vendor, customer, or employee it came from via entity_name/entity_type. QuickBooks computes the total from line amounts. Returns deposit details and a link to view in QuickBooks.",
@@ -2135,13 +2227,13 @@ export const toolDefinitions = [
   {
     name: "delete_entity",
     annotations: { title: "Delete QuickBooks transaction", ...DELETE },
-    description: "Permanently delete a QuickBooks transaction. Supports journal entries, bills, invoices, estimates, credit memos, deposits, sales receipts, expenses, vendor credits, bill payments, and attachments. Uses a two-step flow: first call previews what will be deleted, second call with confirm=true executes the deletion. Note: Customers cannot be deleted — use edit_customer with active=false to deactivate instead.",
+    description: "Permanently delete a QuickBooks transaction. Supports journal entries, bills, invoices, estimates, credit memos, refund receipts, deposits, sales receipts, expenses, vendor credits, bill payments, and attachments. Uses a two-step flow: first call previews what will be deleted, second call with confirm=true executes the deletion. Note: Customers cannot be deleted — use edit_customer with active=false to deactivate instead.",
     inputSchema: {
       type: "object",
       properties: {
         entity_type: {
           type: "string",
-          enum: ["journal_entry", "bill", "invoice", "estimate", "credit_memo", "deposit", "sales_receipt", "expense", "vendor_credit", "bill_payment", "attachable"],
+          enum: ["journal_entry", "bill", "invoice", "estimate", "credit_memo", "refund_receipt", "deposit", "sales_receipt", "expense", "vendor_credit", "bill_payment", "attachable"],
           description: "The type of entity to delete.",
         },
         id: {
