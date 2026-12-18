@@ -2385,6 +2385,146 @@ export const toolDefinitions = [
     },
   },
   {
+    name: "create_purchase_order",
+    annotations: { title: "Create QuickBooks purchase order", ...CREATE },
+    description: "Create a purchase order to a vendor. A PO is non-posting: it changes nothing on the books until it is received into a bill, so it takes no A/P account. Lines are either account-based (account_name + amount) or item-based (item_name + qty and unit_price, or amount). Accepts vendor/account/item/class/department names (looked up automatically). Defaults to draft: true for a preview.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        vendor_name: { type: "string", description: "Vendor display name. Will be looked up to get ID." },
+        vendor_id: { type: "string", description: "Vendor ID (use if you already know it, otherwise use vendor_name)" },
+        txn_date: { type: "string", description: "PO date in YYYY-MM-DD format" },
+        due_date: { type: "string", description: "Expected (due) date in YYYY-MM-DD format (optional)" },
+        department_name: { type: "string", description: "Header-level department/location name (e.g., 'North'). Will be looked up to get ID." },
+        department_id: { type: "string", description: "Header-level department/location ID" },
+        memo: { type: "string", description: "Private memo (internal, not shown to the vendor)" },
+        vendor_message: { type: "string", description: "Message to vendor, printed on the PO" },
+        doc_number: { type: "string", description: "PO number (optional; QuickBooks auto-assigns if omitted and custom numbering is off)" },
+        po_email: { type: "string", description: "Vendor email address the PO is sent to (POEmail)" },
+        ship_addr: {
+          type: "object",
+          description: "Ship-to address",
+          properties: {
+            line1: { type: "string", description: "Address line 1" },
+            line2: { type: "string", description: "Address line 2" },
+            line3: { type: "string", description: "Address line 3" },
+            city: { type: "string", description: "City" },
+            country_sub_division_code: { type: "string", description: "State/province code" },
+            postal_code: { type: "string", description: "Postal code" },
+            country: { type: "string", description: "Country" },
+          },
+        },
+        lines: {
+          type: "array",
+          description: "PO lines. Each line is either an account line (account_name/account_id + amount) or an item line (item_name/item_id + amount, or unit_price with qty defaulting to 1).",
+          items: {
+            type: "object",
+            properties: {
+              account_name: { type: "string", description: "Expense account name or number (account line)" },
+              account_id: { type: "string", description: "Account ID (account line)" },
+              item_name: { type: "string", description: "Item name (item line)" },
+              item_id: { type: "string", description: "Item ID (item line)" },
+              qty: { type: "number", description: "Quantity (item lines only; default 1)" },
+              unit_price: { type: "number", description: "Unit price (item lines only)" },
+              amount: { type: "number", description: "Line amount. Required for account lines; for item lines give amount or unit_price." },
+              description: { type: "string", description: "Line description" },
+              class_name: { type: "string", description: "Class name for this line" },
+              class_id: { type: "string", description: "Class ID for this line" },
+              customer_name: { type: "string", description: "Customer/project this line is for (marked NotBillable)" },
+              customer_id: { type: "string", description: "Customer ID" },
+            },
+          },
+        },
+        draft: { type: "boolean", description: "If true, validate and show preview without creating (default: true)" },
+      },
+      required: ["txn_date", "lines"],
+    },
+  },
+  {
+    name: "get_purchase_order",
+    annotations: { title: "Get QuickBooks purchase order", ...READ },
+    description: "Fetch a single purchase order by ID: vendor, status (Open/Closed), dates, ship-to, vendor email, lines with line IDs, SyncToken, and any bills it has been received into.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "The purchase order ID" },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "edit_purchase_order",
+    annotations: { title: "Edit QuickBooks purchase order", ...EDIT_LINES },
+    description: "Modify a purchase order with a sparse update. Header: vendor, dates, memo, vendor message, PO number, department, status (Open/Closed), vendor email, ship-to address (replaced as a whole). Lines: line_id to update a line (an item line takes item/qty/unit_price/amount, an account line takes account/amount), set delete=true to remove, omit line_id to add. The preview shows lines before and after. Defaults to draft: true.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Purchase order ID to edit" },
+        vendor_name: { type: "string", description: "New vendor display name or ID" },
+        txn_date: { type: "string", description: "New PO date (YYYY-MM-DD)" },
+        due_date: { type: "string", description: "New expected date (YYYY-MM-DD)" },
+        memo: { type: "string", description: "New private memo" },
+        vendor_message: { type: "string", description: "New message to vendor" },
+        doc_number: { type: "string", description: "New PO number" },
+        department_name: { type: "string", description: "New header department/location name or ID" },
+        po_status: { type: "string", enum: ["Open", "Closed"], description: "Open or Closed. Closing a PO marks it as no longer expecting delivery." },
+        po_email: { type: "string", description: "New vendor email address (POEmail)" },
+        ship_addr: {
+          type: "object",
+          description: "New ship-to address. Replaces the whole address; fields left out are cleared.",
+          properties: {
+            line1: { type: "string", description: "Address line 1" },
+            line2: { type: "string", description: "Address line 2" },
+            line3: { type: "string", description: "Address line 3" },
+            city: { type: "string", description: "City" },
+            country_sub_division_code: { type: "string", description: "State/province code" },
+            postal_code: { type: "string", description: "Postal code" },
+            country: { type: "string", description: "Country" },
+          },
+        },
+        lines: {
+          type: "array",
+          description: "Line changes. A line_id updates that line and preserves its customer unless customer_name/customer_id is given (pass \"\" to clear).",
+          items: {
+            type: "object",
+            properties: {
+              line_id: { type: "string", description: "Existing line ID to update or delete (omit to add a new line)" },
+              account_name: { type: "string", description: "Account name or number (account lines)" },
+              account_id: { type: "string", description: "Account ID (account lines)" },
+              item_name: { type: "string", description: "Item name (item lines)" },
+              item_id: { type: "string", description: "Item ID (item lines)" },
+              qty: { type: "number", description: "Quantity (item lines)" },
+              unit_price: { type: "number", description: "Unit price (item lines)" },
+              amount: { type: "number", description: "Line amount" },
+              description: { type: "string", description: "Line description" },
+              class_name: { type: "string", description: "Class name" },
+              class_id: { type: "string", description: "Class ID" },
+              customer_name: { type: "string", description: "Customer/project (\"\" clears)" },
+              customer_id: { type: "string", description: "Customer ID" },
+              delete: { type: "boolean", description: "Set true to remove this line" },
+            },
+          },
+        },
+        draft: { type: "boolean", description: "If true, show preview without applying (default: true)" },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "send_purchase_order",
+    annotations: { title: "Email QuickBooks purchase order", ...CREATE },
+    description: "Email a purchase order to the vendor from QuickBooks. Sends to the PO's vendor email (POEmail) unless send_to is given. An email cannot be recalled, so this defaults to draft: true, which shows the recipient without sending.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Purchase order ID" },
+        send_to: { type: "string", description: "Email address to send to instead of the PO's POEmail" },
+        draft: { type: "boolean", description: "If true, show who would receive it without sending (default: true)" },
+      },
+      required: ["id"],
+    },
+  },
+  {
     name: "upload_attachment",
     annotations: { title: "Upload QuickBooks attachment", ...CREATE },
     description: "Attach a file to a transaction or name-list record (invoice, bill, expense, journal entry, customer, vendor, ...). " +
@@ -2500,7 +2640,7 @@ export const toolDefinitions = [
       "The token is refused if the record changed since the preview, if it was issued for a different record or action, or if it expired or was already used; " +
       "in each case nothing is changed and you must start again from step 1. " +
       "Default action by type — void (amounts zeroed, record kept; delete also allowed): invoice, sales_receipt, refund_receipt, payment, bill_payment. " +
-      "Delete only: journal_entry, bill, deposit, expense, vendor_credit, estimate, credit_memo, attachable. " +
+      "Delete only: journal_entry, bill, deposit, expense, vendor_credit, estimate, credit_memo, purchase_order, attachable. " +
       "Deactivate only (reversible; name lists cannot be deleted in QuickBooks): customer, vendor, employee, item. " +
       "confirm=true is still accepted but no longer acts on its own: without a confirmation_token it only returns the preview.",
     inputSchema: {
@@ -2508,7 +2648,7 @@ export const toolDefinitions = [
       properties: {
         entity_type: {
           type: "string",
-          enum: ["journal_entry", "bill", "invoice", "estimate", "credit_memo", "refund_receipt", "deposit", "sales_receipt", "expense", "vendor_credit", "bill_payment", "payment", "attachable", "customer", "vendor", "employee", "item"],
+          enum: ["journal_entry", "bill", "invoice", "estimate", "credit_memo", "refund_receipt", "purchase_order", "deposit", "sales_receipt", "expense", "vendor_credit", "bill_payment", "payment", "attachable", "customer", "vendor", "employee", "item"],
           description: "The type of record. payment is a received customer payment (see receive_payment); customer, vendor, employee and item are name lists and can only be deactivated.",
         },
         id: {

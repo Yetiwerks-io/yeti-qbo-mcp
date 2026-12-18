@@ -357,6 +357,11 @@ The flags work in a `.env` file or in the MCP config `env` block:
 | `create_bill` | Create a vendor bill (lines take `customer_name`) |
 | `get_bill` | Fetch a bill by ID |
 | `edit_bill` | Modify an existing bill |
+| **Purchase Orders** | |
+| `create_purchase_order` | Create a purchase order (account or item lines; non-posting, no A/P account) |
+| `get_purchase_order` | Fetch a purchase order by ID, including status and bills it was received into |
+| `edit_purchase_order` | Sparse-edit a purchase order: header, status (Open/Closed), ship-to, lines |
+| `send_purchase_order` | Email a purchase order to the vendor (draft preview shows the recipient) |
 | **Expenses** | |
 | `create_expense` | Create an expense (Cash, Check, or Credit Card; payee may be a vendor, customer, or employee) |
 | `get_expense` | Fetch an expense by ID |
@@ -406,7 +411,7 @@ The flags work in a `.env` file or in the MCP config `env` block:
 | `edit_attachment` | Change an attachment's note or include-on-send flag, or link it to another record |
 | `download_attachment` | Short-lived download URL; locally, `save_to_file: true` saves it to a temp file |
 | **Delete** | |
-| `delete_entity` | Void, delete or deactivate a record behind a two-step confirmation token: voids invoices, sales receipts, refund receipts, received payments and bill payments (delete optional); deletes journal entries, bills, estimates, credit memos, deposits, expenses, vendor credits and attachments; deactivates customers, vendors, employees and items |
+| `delete_entity` | Void, delete or deactivate a record behind a two-step confirmation token: voids invoices, sales receipts, refund receipts, received payments and bill payments (delete optional); deletes journal entries, bills, estimates, credit memos, purchase orders, deposits, expenses, vendor credits and attachments; deactivates customers, vendors, employees and items |
 
 ### Deleting Is Two Steps
 

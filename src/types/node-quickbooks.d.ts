@@ -80,6 +80,7 @@ declare module "node-quickbooks" {
     createEstimate(estimate: object, callback: Callback<unknown>): void;
     createCreditMemo(creditMemo: object, callback: Callback<unknown>): void;
     createRefundReceipt(refundReceipt: object, callback: Callback<unknown>): void;
+    createPurchaseOrder(purchaseOrder: object, callback: Callback<unknown>): void;
 
     // Get methods (single entity by ID)
     getJournalEntry(id: string, callback: Callback<unknown>): void;
@@ -103,6 +104,7 @@ declare module "node-quickbooks" {
     sendInvoicePdf(id: string, callback: Callback<unknown>): void;
     sendEstimatePdf(id: string, sendTo: string, callback: Callback<unknown>): void;
     sendEstimatePdf(id: string, callback: Callback<unknown>): void;
+    getPurchaseOrder(id: string, callback: Callback<unknown>): void;
 
     // Update methods
     updateJournalEntry(journalEntry: object, callback: Callback<unknown>): void;
@@ -117,6 +119,10 @@ declare module "node-quickbooks" {
     updateEstimate(estimate: object, callback: Callback<unknown>): void;
     updateCreditMemo(creditMemo: object, callback: Callback<unknown>): void;
     updateRefundReceipt(refundReceipt: object, callback: Callback<unknown>): void;
+    updatePurchaseOrder(purchaseOrder: object, callback: Callback<unknown>): void;
+
+    // Email. sendTo is appended to the URL unencoded — callers must encode it.
+    sendPurchaseOrder(id: string, sendTo: string | undefined, callback: Callback<unknown>): void;
 
     // Delete methods
     deleteJournalEntry(idOrEntity: object | string, callback: Callback<unknown>): void;
@@ -130,6 +136,7 @@ declare module "node-quickbooks" {
     deleteEstimate(idOrEntity: object | string, callback: Callback<unknown>): void;
     deleteCreditMemo(idOrEntity: object | string, callback: Callback<unknown>): void;
     deleteRefundReceipt(idOrEntity: object | string, callback: Callback<unknown>): void;
+    deletePurchaseOrder(idOrEntity: object | string, callback: Callback<unknown>): void;
 
     // Reports. Every report* method node-quickbooks declares that works on a
     // US company; get_report dispatches through src/reports/catalog.ts by name,

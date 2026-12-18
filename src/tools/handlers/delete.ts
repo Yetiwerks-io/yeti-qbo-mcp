@@ -20,7 +20,7 @@ import {
 type EntityType =
   | "journal_entry" | "bill" | "invoice" | "deposit" | "sales_receipt" | "expense" | "vendor_credit"
   | "bill_payment" | "payment" | "attachable"
-  | "estimate" | "credit_memo" | "refund_receipt"
+  | "estimate" | "credit_memo" | "refund_receipt" | "purchase_order"
   | "customer" | "vendor" | "employee" | "item";
 
 /**
@@ -212,6 +212,25 @@ const ENTITY_CONFIG: Record<EntityType, EntityConfig> = {
       if (e.DocNumber) lines.push(`  Ref no.: ${e.DocNumber}`);
       if (e.TotalAmt != null) lines.push(`  Total: $${formatDollars(toCents(e.TotalAmt as number))}`);
       if (e.PrivateNote) lines.push(`  Memo: ${e.PrivateNote}`);
+      return lines.join("\n");
+    },
+  },
+  purchase_order: {
+    getMethod: "getPurchaseOrder",
+    deleteMethod: "deletePurchaseOrder",
+    label: "Purchase Order",
+    formatSummary: (e) => {
+      const vendor = (e.VendorRef as Record<string, string>)?.name || "(no vendor)";
+      const lines = [`Purchase Order #${e.Id} — ${vendor}`];
+      lines.push(`  Date: ${e.TxnDate}`);
+      if (e.POStatus) lines.push(`  Status: ${e.POStatus}`);
+      if (e.DocNumber) lines.push(`  PO no.: ${e.DocNumber}`);
+      if (e.TotalAmt != null) lines.push(`  Total: $${formatDollars(toCents(e.TotalAmt as number))}`);
+      if (e.PrivateNote) lines.push(`  Memo: ${e.PrivateNote}`);
+      const linked = e.LinkedTxn as Array<{ TxnType: string; TxnId: string }> | undefined;
+      if (linked && linked.length > 0) {
+        lines.push(`  Received into: ${linked.map(t => `${t.TxnType} #${t.TxnId}`).join(", ")}`);
+      }
       return lines.join("\n");
     },
   },
