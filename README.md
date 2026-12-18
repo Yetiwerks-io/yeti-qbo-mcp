@@ -324,6 +324,11 @@ QBO_INLINE_OUTPUT=true
 | `create_invoice` | Create an invoice with item lines (customer required; lines take `class_name`) |
 | `get_invoice` | Fetch an invoice by ID |
 | `edit_invoice` | Modify an existing invoice |
+| **Estimates** | |
+| `create_estimate` | Create an estimate with item lines (customer required; lines take `class_name`) |
+| `get_estimate` | Fetch an estimate by ID |
+| `edit_estimate` | Modify an existing estimate, including its status (Pending/Accepted/Closed/Rejected) |
+| `send_estimate` | Email an estimate PDF to the customer (draft preview shows the recipient; refuses a resend unless asked) |
 | **Deposits** | |
 | `create_deposit` | Create a bank deposit (lines take `entity_name`/`entity_type`) |
 | `get_deposit` | Fetch a deposit by ID |
@@ -341,7 +346,7 @@ QBO_INLINE_OUTPUT=true
 | `create_vendor` | Create a vendor (contact, billing address, terms, account number, 1099 flag) |
 | `edit_vendor` | Sparse-update a vendor; `active: false` deactivates. Read vendors with `query` |
 | **Delete** | |
-| `delete_entity` | Delete any transaction (journal entry, bill, invoice, deposit, sales receipt, expense, vendor credit, bill payment) |
+| `delete_entity` | Delete any transaction (journal entry, bill, invoice, estimate, deposit, sales receipt, expense, vendor credit, bill payment) |
 
 ### Naming Vendors, Customers, and Employees
 

@@ -77,6 +77,9 @@ declare module "node-quickbooks" {
     createVendor(vendor: object, callback: Callback<unknown>): void;
     createVendorCredit(vendorCredit: object, callback: Callback<unknown>): void;
     createBillPayment(billPayment: object, callback: Callback<unknown>): void;
+    createEstimate(estimate: object, callback: Callback<unknown>): void;
+    createCreditMemo(creditMemo: object, callback: Callback<unknown>): void;
+    createRefundReceipt(refundReceipt: object, callback: Callback<unknown>): void;
 
     // Get methods (single entity by ID)
     getJournalEntry(id: string, callback: Callback<unknown>): void;
@@ -89,6 +92,17 @@ declare module "node-quickbooks" {
     getVendor(id: string, callback: Callback<unknown>): void;
     getVendorCredit(id: string, callback: Callback<unknown>): void;
     getBillPayment(id: string, callback: Callback<unknown>): void;
+    getEstimate(id: string, callback: Callback<unknown>): void;
+    getCreditMemo(id: string, callback: Callback<unknown>): void;
+    getRefundReceipt(id: string, callback: Callback<unknown>): void;
+    getPreferences(callback: Callback<unknown>): void;
+
+    // Email a form's PDF (POST /{entity}/{id}/send[?sendTo=]). sendTo is
+    // appended to the query string unencoded, so callers encode it.
+    sendInvoicePdf(id: string, sendTo: string, callback: Callback<unknown>): void;
+    sendInvoicePdf(id: string, callback: Callback<unknown>): void;
+    sendEstimatePdf(id: string, sendTo: string, callback: Callback<unknown>): void;
+    sendEstimatePdf(id: string, callback: Callback<unknown>): void;
 
     // Update methods
     updateJournalEntry(journalEntry: object, callback: Callback<unknown>): void;
@@ -100,6 +114,9 @@ declare module "node-quickbooks" {
     updateCustomer(customer: object, callback: Callback<unknown>): void;
     updateVendor(vendor: object, callback: Callback<unknown>): void;
     updateVendorCredit(vendorCredit: object, callback: Callback<unknown>): void;
+    updateEstimate(estimate: object, callback: Callback<unknown>): void;
+    updateCreditMemo(creditMemo: object, callback: Callback<unknown>): void;
+    updateRefundReceipt(refundReceipt: object, callback: Callback<unknown>): void;
 
     // Delete methods
     deleteJournalEntry(idOrEntity: object | string, callback: Callback<unknown>): void;
@@ -110,6 +127,9 @@ declare module "node-quickbooks" {
     deletePurchase(idOrEntity: object | string, callback: Callback<unknown>): void;
     deleteVendorCredit(idOrEntity: object | string, callback: Callback<unknown>): void;
     deleteBillPayment(idOrEntity: object | string, callback: Callback<unknown>): void;
+    deleteEstimate(idOrEntity: object | string, callback: Callback<unknown>): void;
+    deleteCreditMemo(idOrEntity: object | string, callback: Callback<unknown>): void;
+    deleteRefundReceipt(idOrEntity: object | string, callback: Callback<unknown>): void;
 
     // Reports. Every report* method node-quickbooks declares that works on a
     // US company; get_report dispatches through src/reports/catalog.ts by name,

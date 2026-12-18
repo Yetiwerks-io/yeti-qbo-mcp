@@ -22,7 +22,7 @@ type Annotations = {
 const annotationsOf = (name: string): Annotations | undefined =>
   (toolDefinitions.find((t) => t.name === name) as { annotations?: Annotations } | undefined)?.annotations;
 
-const WRITE_NAME = /^(create|edit|delete|receive)_|_authenticate$/;
+const WRITE_NAME = /^(create|edit|delete|receive|send)_|_authenticate$/;
 
 describe("tool annotations", () => {
   it("gives every tool a unique title and all four hints", () => {
@@ -52,8 +52,9 @@ describe("tool annotations", () => {
     }
   });
 
-  it("never marks a create idempotent", () => {
-    for (const { name } of toolDefinitions.filter((t) => /^(create|receive)_/.test(t.name))) {
+  it("never marks a create or a send idempotent", () => {
+    // A repeated send_* emails the customer again.
+    for (const { name } of toolDefinitions.filter((t) => /^(create|receive|send)_/.test(t.name))) {
       assert.equal(annotationsOf(name)!.idempotentHint, false, name);
     }
   });

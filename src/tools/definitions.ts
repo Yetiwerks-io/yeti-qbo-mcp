@@ -87,6 +87,62 @@ const SALES_LINE_CHANGE_PROPERTIES = {
   },
 } as const;
 
+// Header fields shared by the newer sales forms (estimate, credit memo,
+// refund receipt). Create and edit take the same names.
+const SALES_FORM_HEADER_PROPERTIES = {
+  customer_name: {
+    type: "string",
+    description: "Customer display name. Will be looked up to get ID.",
+  },
+  customer_id: {
+    type: "string",
+    description: "Customer ID (use if you already know it, otherwise use customer_name)",
+  },
+  department_name: {
+    type: "string",
+    description: "Header-level department/location name. Will be looked up to get ID.",
+  },
+  department_id: {
+    type: "string",
+    description: "Header-level department/location ID",
+  },
+  doc_number: {
+    type: "string",
+    description: "Reference number (optional; QuickBooks auto-assigns if custom numbering is off)",
+  },
+  memo: {
+    type: "string",
+    description: "Private memo (internal, not shown to the customer)",
+  },
+  customer_memo: {
+    type: "string",
+    description: "Message shown to the customer on the form",
+  },
+  bill_email: {
+    type: "string",
+    description: "Customer email address for the form (used when it is emailed)",
+  },
+} as const;
+
+const SEND_FORM_PROPERTIES = {
+  id: {
+    type: "string",
+    description: "ID of the form to email",
+  },
+  send_to: {
+    type: "string",
+    description: "Recipient email address. Defaults to the Bill Email on the form. QuickBooks may record this address as the form's Bill Email.",
+  },
+  allow_resend: {
+    type: "boolean",
+    description: "Send even if the form was already emailed (EmailStatus EmailSent). QuickBooks does not deduplicate sends, so only set this when the user asked to send it again.",
+  },
+  draft: {
+    type: "boolean",
+    description: "If true (default), show the recipient and a summary without sending. Set false to send the email.",
+  },
+} as const;
+
 export const toolDefinitions = [
   {
     name: "qbo_authenticate",
@@ -1368,6 +1424,110 @@ export const toolDefinitions = [
     },
   },
   {
+    name: "create_estimate",
+    annotations: { title: "Create QuickBooks estimate", ...CREATE },
+    description: "Create an estimate (quote) for a customer. Accepts item/customer/department/class names (will lookup IDs automatically). customer_name or customer_id is REQUIRED. Lines use SalesItemLineDetail (product/service references). An estimate does not post to the books. Returns estimate details and a link to view in QuickBooks.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        txn_date: {
+          type: "string",
+          description: "Estimate date in YYYY-MM-DD format",
+        },
+        ...SALES_FORM_HEADER_PROPERTIES,
+        expiration_date: {
+          type: "string",
+          description: "Date the estimate expires, YYYY-MM-DD (optional)",
+        },
+        txn_status: {
+          type: "string",
+          enum: ["Pending", "Accepted", "Closed", "Rejected"],
+          description: "Estimate status (QuickBooks defaults to Pending)",
+        },
+        lines: {
+          type: "array",
+          description: "Line items. Each references an item (product/service). Provide item_name OR item_id.",
+          items: {
+            type: "object",
+            properties: SALES_LINE_PROPERTIES,
+            required: [],
+          },
+        },
+        draft: {
+          type: "boolean",
+          description: "If true, validate and show preview without creating (default: true)",
+        },
+      },
+      required: ["txn_date", "lines"],
+    },
+  },
+  {
+    name: "get_estimate",
+    annotations: { title: "Get QuickBooks estimate", ...READ },
+    description: "Fetch a single estimate by ID with full details including SyncToken (needed for edits): customer, status, expiration, email status, linked invoice, and lines with items/qty/price/class.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string",
+          description: "The estimate ID",
+        },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "edit_estimate",
+    annotations: { title: "Edit QuickBooks estimate", ...EDIT_LINES },
+    description: "Modify an existing estimate. Can update date, expiration date, status, customer, department, memos, email, reference number, and/or lines. For lines: provide line_id to update an existing line, omit line_id to add a new line (requires item_name), set delete=true to remove.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string",
+          description: "Estimate ID to edit",
+        },
+        txn_date: {
+          type: "string",
+          description: "New estimate date, YYYY-MM-DD",
+        },
+        ...SALES_FORM_HEADER_PROPERTIES,
+        expiration_date: {
+          type: "string",
+          description: "New expiration date, YYYY-MM-DD",
+        },
+        txn_status: {
+          type: "string",
+          enum: ["Pending", "Accepted", "Closed", "Rejected"],
+          description: "New estimate status",
+        },
+        lines: {
+          type: "array",
+          description: "Line modifications. Provide line_id to update an existing line, omit to add a new line.",
+          items: {
+            type: "object",
+            properties: SALES_LINE_CHANGE_PROPERTIES,
+          },
+        },
+        draft: {
+          type: "boolean",
+          description: "If true, validate and show preview without saving (default: true)",
+        },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "send_estimate",
+    annotations: { title: "Email QuickBooks estimate", ...CREATE },
+    description: "Email an estimate's PDF to the customer from QuickBooks. Defaults to draft=true, which shows the recipient and an estimate summary without sending; draft=false sends. Refuses an estimate that was already emailed unless allow_resend=true, since every send emails the customer again.",
+    inputSchema: {
+      type: "object",
+      properties: SEND_FORM_PROPERTIES,
+      required: ["id"],
+    },
+  },
+  {
     name: "create_deposit",
     annotations: { title: "Create QuickBooks deposit", ...CREATE },
     description: "Create a bank deposit. Accepts account/department/entity names (will lookup IDs automatically). Lines represent the sources of the deposit — amounts can be positive (income) or negative (fees, deductions). Each line may name the vendor, customer, or employee it came from via entity_name/entity_type. QuickBooks computes the total from line amounts. Returns deposit details and a link to view in QuickBooks.",
@@ -1889,13 +2049,13 @@ export const toolDefinitions = [
   {
     name: "delete_entity",
     annotations: { title: "Delete QuickBooks transaction", ...DELETE },
-    description: "Permanently delete a QuickBooks transaction. Supports journal entries, bills, invoices, deposits, sales receipts, expenses, vendor credits, bill payments, and attachments. Uses a two-step flow: first call previews what will be deleted, second call with confirm=true executes the deletion. Note: Customers cannot be deleted — use edit_customer with active=false to deactivate instead.",
+    description: "Permanently delete a QuickBooks transaction. Supports journal entries, bills, invoices, estimates, deposits, sales receipts, expenses, vendor credits, bill payments, and attachments. Uses a two-step flow: first call previews what will be deleted, second call with confirm=true executes the deletion. Note: Customers cannot be deleted — use edit_customer with active=false to deactivate instead.",
     inputSchema: {
       type: "object",
       properties: {
         entity_type: {
           type: "string",
-          enum: ["journal_entry", "bill", "invoice", "deposit", "sales_receipt", "expense", "vendor_credit", "bill_payment", "attachable"],
+          enum: ["journal_entry", "bill", "invoice", "estimate", "deposit", "sales_receipt", "expense", "vendor_credit", "bill_payment", "attachable"],
           description: "The type of entity to delete.",
         },
         id: {
