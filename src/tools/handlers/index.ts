@@ -27,5 +27,12 @@ export { handleCreateVendorCredit, handleGetVendorCredit, handleEditVendorCredit
 export { handleCreateBillPayment, handleGetBillPayment } from './bill-payment.js';
 export { handleCreateCustomer, handleGetCustomer, handleEditCustomer } from './customer.js';
 export { handleCreateVendor, handleEditVendor } from './vendor.js';
+export {
+  handleUploadAttachment,
+  handleGetAttachment,
+  handleListAttachments,
+  handleEditAttachment,
+  handleDownloadAttachment,
+} from './attachment.js';
 export { handleDeleteEntity } from './delete.js';
 export { handleAuthenticate } from './authenticate.js';

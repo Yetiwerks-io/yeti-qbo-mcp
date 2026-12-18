@@ -7,7 +7,7 @@ export {
   isAuthError,
   getCompanyIdValue,
 } from './auth.js';
-export { qboRequest, qboQuery } from './rest.js';
+export { qboRequest, qboQuery, qboUpload, qboDownloadUrl } from './rest.js';
 export { newAttemptRecord, withWriteTracking, markWriteIssued } from './write-barrier.js';
 export type { AttemptRecord } from './write-barrier.js';
 export { withRetry, isRetryableError } from './throttle.js';

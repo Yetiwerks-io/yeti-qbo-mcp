@@ -340,8 +340,14 @@ QBO_INLINE_OUTPUT=true
 | **Vendors** | |
 | `create_vendor` | Create a vendor (contact, billing address, terms, account number, 1099 flag) |
 | `edit_vendor` | Sparse-update a vendor; `active: false` deactivates. Read vendors with `query` |
+| **Attachments** | |
+| `upload_attachment` | Attach a file (pdf, images, office docs, csv, ...) to a transaction, customer or vendor; uploaded and linked in one request. `file_path` locally, `content_base64` + `file_name` remotely |
+| `get_attachment` | Fetch an attachment's details and a short-lived download URL |
+| `list_attachments` | List the attachments on a record, or find them by file name (paged) |
+| `edit_attachment` | Change an attachment's note or include-on-send flag, or link it to another record |
+| `download_attachment` | Short-lived download URL; locally, `save_to_file: true` saves it to a temp file |
 | **Delete** | |
-| `delete_entity` | Delete any transaction (journal entry, bill, invoice, deposit, sales receipt, expense, vendor credit, bill payment) |
+| `delete_entity` | Delete any transaction (journal entry, bill, invoice, deposit, sales receipt, expense, vendor credit, bill payment) or an attachment (`attachable`) |
 
 ### Naming Vendors, Customers, and Employees
 

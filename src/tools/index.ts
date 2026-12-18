@@ -46,6 +46,11 @@ import {
   handleEditCustomer,
   handleCreateVendor,
   handleEditVendor,
+  handleUploadAttachment,
+  handleGetAttachment,
+  handleListAttachments,
+  handleEditAttachment,
+  handleDownloadAttachment,
   handleDeleteEntity,
   handleAuthenticate,
 } from "./handlers/index.js";
@@ -98,6 +103,11 @@ toolHandlers.set("get_customer", (client, args) => handleGetCustomer(client, arg
 toolHandlers.set("edit_customer", (client, args) => handleEditCustomer(client, args as Parameters<typeof handleEditCustomer>[1]));
 toolHandlers.set("create_vendor", (client, args) => handleCreateVendor(client, args as Parameters<typeof handleCreateVendor>[1]));
 toolHandlers.set("edit_vendor", (client, args) => handleEditVendor(client, args as Parameters<typeof handleEditVendor>[1]));
+toolHandlers.set("upload_attachment", (client, args) => handleUploadAttachment(client, args as Parameters<typeof handleUploadAttachment>[1]));
+toolHandlers.set("get_attachment", (client, args) => handleGetAttachment(client, args as { id: string }));
+toolHandlers.set("list_attachments", (client, args) => handleListAttachments(client, args as Parameters<typeof handleListAttachments>[1]));
+toolHandlers.set("edit_attachment", (client, args) => handleEditAttachment(client, args as Parameters<typeof handleEditAttachment>[1]));
+toolHandlers.set("download_attachment", (client, args) => handleDownloadAttachment(client, args as Parameters<typeof handleDownloadAttachment>[1]));
 toolHandlers.set("delete_entity", (client, args) => handleDeleteEntity(client, args as Parameters<typeof handleDeleteEntity>[1]));
 
 const schemasByTool = new Map<string, ToolSchema>(

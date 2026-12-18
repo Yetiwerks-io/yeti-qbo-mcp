@@ -25,6 +25,8 @@ const CREATE = { readOnlyHint: false, destructiveHint: false, idempotentHint: fa
 const EDIT = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
 const EDIT_LINES = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true } as const;
 const DELETE = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true } as const;
+const ATTACHMENT_TARGET_ENUM = ["invoice", "bill", "expense", "journal_entry", "deposit", "sales_receipt", "vendor_credit", "bill_payment", "payment", "estimate", "credit_memo", "refund_receipt", "purchase_order", "transfer", "customer", "vendor", "employee"];
+
 const AUTH = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true } as const;
 
 export const toolDefinitions = [
@@ -1818,6 +1820,111 @@ export const toolDefinitions = [
           type: "string",
           description: "The bill payment ID",
         },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "upload_attachment",
+    annotations: { title: "Upload QuickBooks attachment", ...CREATE },
+    description: "Attach a file to a transaction or name-list record (invoice, bill, expense, journal entry, customer, vendor, ...). " +
+      "The file is uploaded and linked in one request. Source: file_path (local server only; absolute path) or content_base64 + file_name (required on the remote server). " +
+      "Allowed types: pdf, png, jpg/jpeg, gif, tif/tiff, csv, txt, rtf, xml, xls/xlsx, ods, doc/docx, ai, eps. Size limit 25 MB by default (QBO_ATTACHMENT_MAX_BYTES). " +
+      "Defaults to draft=true: shows the file, size, type and the target record without uploading.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        entity_type: {
+          type: "string",
+          enum: ATTACHMENT_TARGET_ENUM,
+          description: "Type of record to attach to (expense = QBO Purchase).",
+        },
+        entity_id: { type: "string", description: "Id of the record to attach to." },
+        file_path: {
+          type: "string",
+          description: "Absolute path of the file on the machine running the server (stdio only). Restricted to QBO_ATTACHMENT_BASE_DIR when that is set.",
+        },
+        content_base64: { type: "string", description: "File content, base64-encoded. Requires file_name." },
+        file_name: {
+          type: "string",
+          description: "Name QuickBooks stores for the file; its extension sets the content type. Required with content_base64; defaults to the file_path basename.",
+        },
+        note: { type: "string", description: "Note shown with the attachment." },
+        include_on_send: {
+          type: "boolean",
+          description: "Include the file when the transaction is emailed to the customer (invoices, estimates, sales receipts).",
+        },
+        draft: { type: "boolean", description: "If true (default), preview without uploading. Set false to upload." },
+      },
+      required: ["entity_type", "entity_id"],
+    },
+  },
+  {
+    name: "get_attachment",
+    annotations: { title: "Get QuickBooks attachment", ...READ },
+    description: "Fetch an attachment (Attachable) by Id: file name, size, content type, note, linked records, created/updated times, and a short-lived download URL.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "The attachment (Attachable) Id." },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "list_attachments",
+    annotations: { title: "List QuickBooks attachments", ...READ },
+    description: "List the attachments on one record (entity_type + entity_id), or find attachments by exact file_name. Paged: the remote server returns 50 by default; follow the offset hint for more.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        entity_type: {
+          type: "string",
+          enum: ATTACHMENT_TARGET_ENUM,
+          description: "Type of the record whose attachments to list. Requires entity_id.",
+        },
+        entity_id: { type: "string", description: "Id of the record. Requires entity_type." },
+        file_name: { type: "string", description: "Exact file name to search for." },
+        limit: { type: "number", description: "Maximum attachments to return (1-1000). Default 50 remote, 1000 local." },
+        offset: { type: "number", description: "Number of attachments to skip, for paging. Default 0." },
+      },
+      required: [],
+    },
+  },
+  {
+    name: "edit_attachment",
+    annotations: { title: "Edit QuickBooks attachment", ...EDIT },
+    description: "Change an attachment's note, its include-on-send flag (applied to all its links), or link it to one more record. The file itself cannot be replaced: upload a new one and delete the old. " +
+      "Fetches the current SyncToken and sends a sparse update. Defaults to draft=true with a before/after preview.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "The attachment (Attachable) Id." },
+        note: { type: "string", description: "New note. An empty string clears it." },
+        include_on_send: { type: "boolean", description: "Include the file when the linked transaction is emailed." },
+        link_to: {
+          type: "object",
+          description: "An additional record to link the attachment to. Existing links are kept.",
+          properties: {
+            entity_type: { type: "string", enum: ATTACHMENT_TARGET_ENUM, description: "Type of the record." },
+            entity_id: { type: "string", description: "Id of the record." },
+          },
+          required: ["entity_type", "entity_id"],
+        },
+        draft: { type: "boolean", description: "If true (default), preview the change. Set false to apply." },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "download_attachment",
+    annotations: { title: "Download QuickBooks attachment", ...READ },
+    description: "Get a short-lived download URL for an attachment's file. On the local server, save_to_file=true also downloads it to a temp file and returns the path. The file content is never returned inline.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "The attachment (Attachable) Id." },
+        save_to_file: { type: "boolean", description: "Local server only: download the file to a temp file and return its path. Default false." },
       },
       required: ["id"],
     },
