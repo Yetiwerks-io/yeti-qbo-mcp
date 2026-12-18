@@ -349,9 +349,30 @@ describe("handleDeleteEntity — token verification", () => {
     const { client, calls } = fakeClient({ getPurchase: { ...EXPENSE } });
     const token = tokenFrom(await handleDeleteEntity(client, { entity_type: "expense", id: "42" }));
     const [payload, sig] = token.split(".");
-    const flipped = sig.slice(0, -1) + (sig.endsWith("A") ? "B" : "A");
+    // Change the first character: every bit of it is signature data. (The last
+    // character also carries base64 padding bits, so flipping it can leave the
+    // decoded bytes unchanged.)
+    const flipped = (sig.startsWith("A") ? "B" : "A") + sig.slice(1);
     await assert.rejects(
       () => handleDeleteEntity(client, { entity_type: "expense", id: "42", confirmation_token: `${payload}.${flipped}` }),
+      /not valid/
+    );
+    assert.equal(calls.writes.length, 0);
+  });
+
+  it("refuses a non-canonical spelling of a valid signature", async () => {
+    const { client, calls } = fakeClient({ getPurchase: { ...EXPENSE } });
+    const token = tokenFrom(await handleDeleteEntity(client, { entity_type: "expense", id: "42" }));
+    const [payload, sig] = token.split(".");
+    // A 32-byte HMAC is 43 base64url characters; the last one has two padding
+    // bits. Setting them gives a different string that decodes to the same bytes.
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const last = alphabet.indexOf(sig[sig.length - 1]);
+    const variant = sig.slice(0, -1) + alphabet[last | 0b11];
+    assert.notEqual(variant, sig);
+    assert.deepEqual(Buffer.from(variant, "base64url"), Buffer.from(sig, "base64url"));
+    await assert.rejects(
+      () => handleDeleteEntity(client, { entity_type: "expense", id: "42", confirmation_token: `${payload}.${variant}` }),
       /not valid/
     );
     assert.equal(calls.writes.length, 0);

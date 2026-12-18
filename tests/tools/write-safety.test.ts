@@ -63,7 +63,9 @@ describe("toolCategory", () => {
       const category = toolCategory(t);
       if (category === "update") assert.match(t.name, /^edit_/, t.name);
       if (category === "delete") assert.match(t.name, /^delete_/, t.name);
-      if (category === "write") assert.match(t.name, /^(create|receive)_/, t.name);
+      // Any verb may be a write (send_, upload_, ...): the point of failing
+      // closed. What a write must not be is a name that reads as something else.
+      if (category === "write") assert.doesNotMatch(t.name, /^(get|list|query|edit|delete)_/, t.name);
     }
   });
 
