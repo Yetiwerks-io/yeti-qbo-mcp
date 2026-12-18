@@ -207,7 +207,7 @@ async function resolveFilePath(filePath: string, maxBytes: number): Promise<{ re
   try {
     real = await realpath(filePath);
   } catch {
-    throw new Error(`file_path not found or not readable: ${filePath}`);
+    throw new Error(`Cannot read file_path ${filePath}: it does not exist or is not accessible to the server.`);
   }
 
   const baseDir = process.env.QBO_ATTACHMENT_BASE_DIR?.trim();
