@@ -38,6 +38,9 @@ import {
   handleGetEstimate,
   handleEditEstimate,
   handleSendEstimate,
+  handleCreateCreditMemo,
+  handleGetCreditMemo,
+  handleEditCreditMemo,
   handleCreateDeposit,
   handleGetDeposit,
   handleEditDeposit,
@@ -95,6 +98,9 @@ toolHandlers.set("create_estimate", (client, args) => handleCreateEstimate(clien
 toolHandlers.set("get_estimate", (client, args) => handleGetEstimate(client, args as { id: string }));
 toolHandlers.set("edit_estimate", (client, args) => handleEditEstimate(client, args as Parameters<typeof handleEditEstimate>[1]));
 toolHandlers.set("send_estimate", (client, args) => handleSendEstimate(client, args as Parameters<typeof handleSendEstimate>[1]));
+toolHandlers.set("create_credit_memo", (client, args) => handleCreateCreditMemo(client, args as Parameters<typeof handleCreateCreditMemo>[1]));
+toolHandlers.set("get_credit_memo", (client, args) => handleGetCreditMemo(client, args as { id: string }));
+toolHandlers.set("edit_credit_memo", (client, args) => handleEditCreditMemo(client, args as Parameters<typeof handleEditCreditMemo>[1]));
 toolHandlers.set("create_deposit", (client, args) => handleCreateDeposit(client, args as Parameters<typeof handleCreateDeposit>[1]));
 toolHandlers.set("get_deposit", (client, args) => handleGetDeposit(client, args as { id: string }));
 toolHandlers.set("edit_deposit", (client, args) => handleEditDeposit(client, args as Parameters<typeof handleEditDeposit>[1]));

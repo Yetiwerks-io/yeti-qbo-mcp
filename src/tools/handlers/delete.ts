@@ -4,7 +4,7 @@ import QuickBooks from "node-quickbooks";
 import { promisify, promisifyWrite } from "../../client/index.js";
 import { formatDollars, toCents } from "../../utils/index.js";
 
-type EntityType = "journal_entry" | "bill" | "invoice" | "estimate" | "deposit" | "sales_receipt" | "expense" | "vendor_credit" | "bill_payment" | "attachable";
+type EntityType = "journal_entry" | "bill" | "invoice" | "estimate" | "credit_memo" | "deposit" | "sales_receipt" | "expense" | "vendor_credit" | "bill_payment" | "attachable";
 
 interface EntityConfig {
   getMethod: string;
@@ -69,6 +69,21 @@ const ENTITY_CONFIG: Record<EntityType, EntityConfig> = {
       if (e.TxnStatus) lines.push(`  Status: ${e.TxnStatus}`);
       if (e.DocNumber) lines.push(`  Ref no.: ${e.DocNumber}`);
       if (e.TotalAmt != null) lines.push(`  Total: $${formatDollars(toCents(e.TotalAmt as number))}`);
+      if (e.PrivateNote) lines.push(`  Memo: ${e.PrivateNote}`);
+      return lines.join("\n");
+    },
+  },
+  credit_memo: {
+    getMethod: "getCreditMemo",
+    deleteMethod: "deleteCreditMemo",
+    label: "Credit Memo",
+    formatSummary: (e) => {
+      const customer = (e.CustomerRef as Record<string, string>)?.name || "(no customer)";
+      const lines = [`Credit Memo #${e.Id} — ${customer}`];
+      lines.push(`  Date: ${e.TxnDate}`);
+      if (e.DocNumber) lines.push(`  Ref no.: ${e.DocNumber}`);
+      if (e.TotalAmt != null) lines.push(`  Total: $${formatDollars(toCents(e.TotalAmt as number))}`);
+      if (e.RemainingCredit != null) lines.push(`  Remaining credit: $${formatDollars(toCents(e.RemainingCredit as number))}`);
       if (e.PrivateNote) lines.push(`  Memo: ${e.PrivateNote}`);
       return lines.join("\n");
     },
