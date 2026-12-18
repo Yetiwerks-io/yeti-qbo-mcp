@@ -11,7 +11,7 @@ export {
 export { handleGetReport } from './report.js';
 export { handleGetAging } from './aging.js';
 export { handleGetEntityRanking } from './ranking.js';
-export { handleReceivePayment } from './payment.js';
+export { handleReceivePayment, handleGetPayment, handleEditPayment } from './payment.js';
 export { handleCreateTransfer } from './transfer.js';
 export { handleQueryAccountTransactions } from './account-transactions.js';
 export { handleAccountPeriodSummary } from './account-period-summary.js';

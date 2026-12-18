@@ -2370,6 +2370,48 @@ export const toolDefinitions = [
     },
   },
   {
+    name: "get_payment",
+    annotations: { title: "Get QuickBooks customer payment", ...READ },
+    description: "Fetch a customer payment (Receive Payment) by ID: customer, date, deposit account (or Undeposited Funds), payment method, reference no., the invoices and credit memos it is applied to with amounts, the unapplied amount, whether it has been deposited, and the SyncToken.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "The payment ID" },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "edit_payment",
+    annotations: { title: "Edit QuickBooks customer payment", ...EDIT_LINES },
+    description: "Sparse-edit a customer payment. Header: txn_date, memo, reference_no, deposit_to_account (Bank or Undeposited Funds), payment_method. applications re-applies the payment: each entry sets the amount applied to one invoice (0 removes it; invoices not listed keep their amount; a new invoice of the same customer is added). The payment total never changes: applications net of credit memos must not exceed it, and any remainder is reported as unapplied credit. Credit memo applications are kept as they are. A deposited payment cannot be edited at all. Defaults to draft: true, which shows applications before and after.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Payment ID to edit" },
+        txn_date: { type: "string", description: "New payment date (YYYY-MM-DD)" },
+        memo: { type: "string", description: "New private memo" },
+        reference_no: { type: "string", description: "New reference number (check number etc.)" },
+        deposit_to_account: { type: "string", description: "New deposit account: a Bank account, or Undeposited Funds" },
+        payment_method: { type: "string", description: "New payment method name or ID (e.g. 'Check')" },
+        applications: {
+          type: "array",
+          description: "Invoice applications to set. Each entry replaces the amount applied to that invoice.",
+          items: {
+            type: "object",
+            properties: {
+              invoice_id: { type: "string", description: "Invoice ID" },
+              amount: { type: "number", description: "Amount of this payment applied to the invoice (0 removes it)" },
+            },
+            required: ["invoice_id", "amount"],
+          },
+        },
+        draft: { type: "boolean", description: "If true, show preview without applying (default: true)" },
+      },
+      required: ["id"],
+    },
+  },
+  {
     name: "get_bill_payment",
     annotations: { title: "Get QuickBooks bill payment", ...READ },
     description: "Fetch a single bill payment by ID with full details including SyncToken. Shows vendor, date, pay type, bank account, linked bills/credits with applied amounts, and flags any unapplied amount (payment total not matching net applied lines).",
