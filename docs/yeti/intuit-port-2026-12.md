@@ -49,18 +49,44 @@ The tool count went from 41 to 78 and the test count from 295 to 632 on the merg
 
 ## Chosen not to port
 
-- **Search tools per entity** (`search_bills`, `search_terms`, …). The `query`
-  tool reads any entity.
-- **Tools for terms and payment methods**, and **tax code / tax rate reads**: rare
-  one-time setup, already readable through `query`.
+- **Search tools per entity** (`search_bills`, `search_terms`, …), not even on
+  `yeti-intuit-port`. Each is a list of allowed filter fields in front of
+  node-quickbooks' `find*`. `query` already covers every entity, names the
+  filterable fields when a filter is wrong (`src/query/filterable-fields.ts`)
+  and pages large results, so 29 near-identical tools would add to every
+  session's tool list without adding reach.
 - **Dedicated cash flow, customer balance and general ledger tools:** `get_report`
   already renders them well. Customer balance is covered by `get_aging` with
   `sort: "balance"`. The GL is covered by `get_report general_ledger`,
   `query_account_transactions` and `account_period_summary`.
-- **`get_invoice_pdf`, budgets, tax agencies, company-info update, preferences
-  update:** low value for bookkeeping, or risky.
+- **Company-info update and preferences update:** they change company-wide
+  settings and are rarely needed. Left to the QuickBooks UI.
 - **Deleting accounts, classes and departments:** they are deactivated with
   `active: false` through the edit tools.
+
+## Apache-2.0-derived port (`yeti-intuit-port`, yeti only)
+
+At the user's request, the remaining Intuit tools were ported from their code
+(commit e63ce78) rather than rewritten. Attribution: `NOTICE` at the repo root,
+`third_party/intuit-quickbooks-online-mcp-server/LICENSE`, and a header on each
+derived file. These files must never go into an upstream PR:
+`src/tools/definitions-intuit.ts`, `src/tools/handlers/{term,payment-method,tax,form-pdf,budget,preferences}.ts`.
+
+| Tool | Improvement over the source |
+|---|---|
+| `create_term` / `edit_term` | Draft preview; the edit fetches the SyncToken instead of trusting a caller's; STANDARD vs DATE_DRIVEN fields enforced; ranges checked; discount needs a window and cannot fall after the due date (checked against merged values on edit); duplicate names refused; before/after preview |
+| `create_payment_method` / `edit_payment_method` | Draft preview; fetched SyncToken; type checked and editable; duplicate names refused |
+| `list_tax_codes` / `list_tax_rates` / `list_tax_agencies` | Get + search merged into one list tool each. Codes show rates by name, percentage and agency, in tax order, with an exact combined percentage (integer ten-thousandths of a percent). Rates show agency and effective-date history. Inactive hidden by default |
+| `get_form_pdf` | Invoices, estimates, sales receipts and credit memos (was invoice only). Locally the PDF goes to a file, never into context. Over HTTP base64 only on request. `%PDF-` check. QBO error bodies (which arrive as raw bytes) are decoded, so faults and expired tokens are handled like any other call. Kept the source's allow-listed output dir and no-overwrite default |
+| `list_budgets` | Per-account and per-period totals in cents instead of the raw line dump; account/name/id filters; raw lines opt-in |
+| `get_preferences` | A summary of the settings that change how other tools behave (book close date, report basis, per-line vs per-transaction class tracking, location tracking, sales tax, fiscal year); one section in full on request; raw JSON opt-in |
+
+All of them go through this server's argument validation (a stray
+`sync_token` is rejected), the write-safety categories (create_* write, edit_*
+update, the rest read) and the Lambda allow-list. Tests:
+`tests/tools/intuit-port.test.ts` (34). Unverified against a live company:
+sparse update on Term and PaymentMethod; the 31-character name limit; budget
+`BudgetDate` granularity; that PDF error bodies are JSON Faults.
 
 ## Not verified against a live company
 

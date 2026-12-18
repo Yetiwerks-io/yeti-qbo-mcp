@@ -35,11 +35,14 @@ gives Claude read/write access to QuickBooks Online.
 | Time activities: create/get/edit. | `feat/time-activities` (not yet proposed) |
 | `get_payment` / `edit_payment` (header edits and re-application to invoices). | `feat/payment-get-edit` (not yet proposed) |
 | Name lists: items, employees (no SSN in or out), classes and departments (create/edit; get for items/employees). | `feat/name-list-entities` (not yet proposed) |
+| **Apache-2.0-derived, not for upstream.** Ported from Intuit's server (commit e63ce78) and reworked: `create_term`/`edit_term`, `create_payment_method`/`edit_payment_method`, `list_tax_codes`/`list_tax_rates`/`list_tax_agencies`, `get_form_pdf`, `list_budgets`, `get_preferences`. `NOTICE` lists the derived files and covers their attribution; the Apache license is in `third_party/intuit-quickbooks-online-mcp-server/`. | `yeti-intuit-port` (yeti only; never propose upstream) |
 
 Once upstream merges a change, drop it from this table.
 
-The 2026-12-18 batch was ported from ideas in Intuit's official QBO MCP server
-(Apache-2.0; behaviour only, no code copied). Decisions, skipped items and the
+The 2026-12-18 `feat/*` branches were written clean-room from Intuit's official
+QBO MCP server (behaviour only, no code copied), so they stay MIT and
+upstream-eligible. The `yeti-intuit-port` tools are different: they are derived
+from Intuit's Apache-2.0 code, attributed in `NOTICE`, and live on `yeti` only. Decisions, skipped items and the
 QBO behaviours still unverified against a live company are in
 [`docs/yeti/intuit-port-2026-12.md`](docs/yeti/intuit-port-2026-12.md). The
 `feat/*` branches are independent of each other; `yeti` reconciles them (every
