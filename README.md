@@ -317,11 +317,11 @@ QBO_INLINE_OUTPUT=true
 | `get_expense` | Fetch an expense by ID |
 | `edit_expense` | Modify an existing expense |
 | **Sales Receipts** | |
-| `create_sales_receipt` | Create a sales receipt with item lines |
+| `create_sales_receipt` | Create a sales receipt with item lines (lines take `class_name`) |
 | `get_sales_receipt` | Fetch a sales receipt by ID |
 | `edit_sales_receipt` | Modify an existing sales receipt |
 | **Invoices** | |
-| `create_invoice` | Create an invoice with item lines (customer required) |
+| `create_invoice` | Create an invoice with item lines (customer required; lines take `class_name`) |
 | `get_invoice` | Fetch an invoice by ID |
 | `edit_invoice` | Modify an existing invoice |
 | **Deposits** | |

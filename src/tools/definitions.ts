@@ -27,6 +27,66 @@ const EDIT_LINES = { readOnlyHint: false, destructiveHint: false, idempotentHint
 const DELETE = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true } as const;
 const AUTH = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true } as const;
 
+// Line class on a sales form (invoice, sales receipt, estimate, credit memo,
+// refund receipt). QBO silently drops it when the company doesn't track classes
+// per row, so the handlers check the saved lines and warn.
+const SALES_LINE_CLASS_PROPERTIES = {
+  class_name: {
+    type: "string",
+    description: "Class name for this line (auto-resolved to ID). Requires class tracking per row in QuickBooks; if QuickBooks drops it, the result says so.",
+  },
+  class_id: {
+    type: "string",
+    description: "Class ID (use if you already know it, otherwise use class_name)",
+  },
+} as const;
+
+// Lines of a new sales form.
+const SALES_LINE_PROPERTIES = {
+  item_name: {
+    type: "string",
+    description: "Item (product/service) name. Will be looked up to get ID.",
+  },
+  item_id: {
+    type: "string",
+    description: "Item ID (use if you already know it, otherwise use item_name)",
+  },
+  amount: {
+    type: "number",
+    description: "Line amount. Give amount, or qty and unit_price (if all three, they must agree).",
+  },
+  qty: {
+    type: "number",
+    description: "Quantity (default: 1)",
+  },
+  unit_price: {
+    type: "number",
+    description: "Price per unit (if omitted, computed from amount / qty)",
+  },
+  description: {
+    type: "string",
+    description: "Line description (optional)",
+  },
+  ...SALES_LINE_CLASS_PROPERTIES,
+} as const;
+
+// Line changes on an existing sales form.
+const SALES_LINE_CHANGE_PROPERTIES = {
+  line_id: {
+    type: "string",
+    description: "ID of existing line to update (omit to add a new line)",
+  },
+  ...SALES_LINE_PROPERTIES,
+  amount: {
+    type: "number",
+    description: "Line amount. On an existing line, changing qty alone keeps the unit price and recomputes the amount.",
+  },
+  delete: {
+    type: "boolean",
+    description: "Set true to remove this line (requires line_id)",
+  },
+} as const;
+
 export const toolDefinitions = [
   {
     name: "qbo_authenticate",
@@ -969,7 +1029,7 @@ export const toolDefinitions = [
               },
               item_name: {
                 type: "string",
-                description: "Item (product/service) name for new lines (e.g., 'Sales', 'Catering'). Auto-resolved to ID.",
+                description: "Item (product/service) name — required for new lines, or changes an existing line's item (e.g., 'Sales', 'Catering'). Auto-resolved to ID.",
               },
               item_id: {
                 type: "string",
@@ -991,6 +1051,7 @@ export const toolDefinitions = [
                 type: "string",
                 description: "Line description",
               },
+              ...SALES_LINE_CLASS_PROPERTIES,
               delete: {
                 type: "boolean",
                 description: "Set true to remove this line (requires line_id)",
@@ -1075,6 +1136,7 @@ export const toolDefinitions = [
                 type: "string",
                 description: "Line description (optional)",
               },
+              ...SALES_LINE_CLASS_PROPERTIES,
             },
             required: [],
           },
@@ -1176,6 +1238,7 @@ export const toolDefinitions = [
                 type: "string",
                 description: "Line description (optional)",
               },
+              ...SALES_LINE_CLASS_PROPERTIES,
             },
             required: [],
           },
@@ -1266,7 +1329,7 @@ export const toolDefinitions = [
               },
               item_name: {
                 type: "string",
-                description: "Item (product/service) name for new lines (e.g., 'Sales', 'Catering'). Auto-resolved to ID.",
+                description: "Item (product/service) name — required for new lines, or changes an existing line's item (e.g., 'Sales', 'Catering'). Auto-resolved to ID.",
               },
               item_id: {
                 type: "string",
@@ -1288,6 +1351,7 @@ export const toolDefinitions = [
                 type: "string",
                 description: "Line description",
               },
+              ...SALES_LINE_CLASS_PROPERTIES,
               delete: {
                 type: "boolean",
                 description: "Set true to remove this line (requires line_id)",
