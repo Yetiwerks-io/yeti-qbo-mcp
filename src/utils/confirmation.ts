@@ -115,6 +115,10 @@ function decode(token: unknown): Payload | null {
   const expected = sign(payloadPart);
   const given = Buffer.from(sigPart, "base64url");
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  // base64url's last character carries unused padding bits, so several spellings
+  // decode to the same bytes. Accept only the canonical one: a token is either
+  // exactly what was issued or it is refused.
+  if (given.toString("base64url") !== sigPart) return null;
 
   let parsed: unknown;
   try {
