@@ -344,6 +344,10 @@ QBO_INLINE_OUTPUT=true
 | `create_item` | Create a Service, NonInventory, or Inventory item; income/expense/asset accounts by name or number |
 | `get_item` | Fetch an item by ID or name, with its accounts shown by number, name, and type |
 | `edit_item` | Sparse-update an item (prices, descriptions, accounts, SKU, taxable); `active: false` deactivates |
+| **Employees** | |
+| `create_employee` | Create an employee record (name, contact, address, hire date, employee number, bill rate); never takes an SSN |
+| `get_employee` | Fetch an employee by ID (SSN and birth date withheld) |
+| `edit_employee` | Sparse-update an employee; `active: false` deactivates. The masked SSN is never sent back |
 | **Delete** | |
 | `delete_entity` | Delete any transaction (journal entry, bill, invoice, deposit, sales receipt, expense, vendor credit, bill payment) |
 
