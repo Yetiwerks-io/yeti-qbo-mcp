@@ -228,6 +228,17 @@ export async function resolveItem(client: QuickBooks, nameOrId: string): Promise
   );
   let items = extractQueryResults<{ Id: string; Name: string; FullyQualifiedName?: string; Type?: string; UnitPrice?: number; Active?: boolean }>(result, 'Item');
 
+  // Then by Id, as resolveCustomer does. The sales tools advertise item_id and
+  // pass it straight here, but only Name was ever queried, so a cold item_id
+  // missed unless an item happened to be named with that number. Tried after
+  // the exact-name match so an item literally named "42" still wins its name.
+  if (items.length === 0 && /^\d+$/.test(nameOrId.trim())) {
+    const byId = await promisify<unknown>((cb) =>
+      client.findItems([{ field: 'Id', value: nameOrId.trim(), operator: '=' }], cb)
+    );
+    items = extractQueryResults<typeof items[0]>(byId, 'Item');
+  }
+
   // If no exact match, try LIKE for partial matching
   if (items.length === 0) {
     const partialResult = await promisify<unknown>((cb) =>

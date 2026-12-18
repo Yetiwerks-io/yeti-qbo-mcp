@@ -76,7 +76,7 @@ async function resolveDepositAccount(client: QuickBooks, account: string) {
   }
 }
 
-async function resolvePaymentMethod(
+export async function resolvePaymentMethod(
   client: QuickBooks,
   nameOrId: string
 ): Promise<{ value: string; name: string }> {

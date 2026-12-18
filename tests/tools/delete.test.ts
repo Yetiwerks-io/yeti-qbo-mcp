@@ -49,7 +49,7 @@ type Call = { method: string; body: unknown };
  */
 function fakeClient(store: Record<string, Entity | null>) {
   const calls: { reads: string[]; writes: Call[] } = { reads: [], writes: [] };
-  const getters = ["getPurchase", "getInvoice", "getSalesReceipt", "getPayment", "getBillPayment", "getCustomer", "getVendor", "getEmployee", "getItem", "getJournalEntry"];
+  const getters = ["getPurchase", "getInvoice", "getSalesReceipt", "getPayment", "getBillPayment", "getCustomer", "getVendor", "getEmployee", "getItem", "getJournalEntry", "getRefundReceipt", "getEstimate", "getCreditMemo"];
   const writers: Record<string, string> = {
     deletePurchase: "getPurchase",
     deleteInvoice: "getInvoice",
@@ -64,6 +64,9 @@ function fakeClient(store: Record<string, Entity | null>) {
     updateEmployee: "getEmployee",
     updateItem: "getItem",
     deleteJournalEntry: "getJournalEntry",
+    updateRefundReceipt: "getRefundReceipt",
+    deleteEstimate: "getEstimate",
+    deleteCreditMemo: "getCreditMemo",
   };
   const client: Record<string, unknown> = {};
   for (const g of getters) {
@@ -227,6 +230,23 @@ describe("handleDeleteEntity — exact bodies sent", () => {
     await previewAndConfirm(client, { entity_type: "payment", id: "12" });
     assert.deepEqual(calls.writes, [
       { method: "updatePayment", body: { Id: "12", SyncToken: "0", sparse: true, void: true } },
+    ]);
+  });
+
+  it("voids a refund receipt by default, and deletes an estimate or credit memo", async () => {
+    const refund = { Id: "21", SyncToken: "2", TxnDate: "2026-06-15", TotalAmt: 100.0 };
+    const { client, calls } = fakeClient({
+      getRefundReceipt: refund,
+      getEstimate: { ...refund, Id: "22" },
+      getCreditMemo: { ...refund, Id: "23" },
+    });
+    await previewAndConfirm(client, { entity_type: "refund_receipt", id: "21" });
+    await previewAndConfirm(client, { entity_type: "estimate", id: "22" });
+    await previewAndConfirm(client, { entity_type: "credit_memo", id: "23" });
+    assert.deepEqual(calls.writes, [
+      { method: "updateRefundReceipt", body: { Id: "21", SyncToken: "2", sparse: true, void: true } },
+      { method: "deleteEstimate", body: { Id: "22", SyncToken: "2" } },
+      { method: "deleteCreditMemo", body: { Id: "23", SyncToken: "2" } },
     ]);
   });
 

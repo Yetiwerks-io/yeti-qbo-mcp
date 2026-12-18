@@ -362,13 +362,27 @@ The flags work in a `.env` file or in the MCP config `env` block:
 | `get_expense` | Fetch an expense by ID |
 | `edit_expense` | Modify an existing expense |
 | **Sales Receipts** | |
-| `create_sales_receipt` | Create a sales receipt with item lines |
+| `create_sales_receipt` | Create a sales receipt with item lines (lines take `class_name`) |
 | `get_sales_receipt` | Fetch a sales receipt by ID |
 | `edit_sales_receipt` | Modify an existing sales receipt |
 | **Invoices** | |
-| `create_invoice` | Create an invoice with item lines (customer required) |
+| `create_invoice` | Create an invoice with item lines (customer required; lines take `class_name`) |
 | `get_invoice` | Fetch an invoice by ID |
 | `edit_invoice` | Modify an existing invoice |
+| `send_invoice` | Email an invoice PDF to the customer (draft preview shows the recipient; refuses a resend unless asked) |
+| **Estimates** | |
+| `create_estimate` | Create an estimate with item lines (customer required; lines take `class_name`) |
+| `get_estimate` | Fetch an estimate by ID |
+| `edit_estimate` | Modify an existing estimate, including its status (Pending/Accepted/Closed/Rejected) |
+| `send_estimate` | Email an estimate PDF to the customer (draft preview shows the recipient; refuses a resend unless asked) |
+| **Credit Memos** | |
+| `create_credit_memo` | Create a customer credit memo with item lines (lines take `class_name`) |
+| `get_credit_memo` | Fetch a credit memo by ID, with remaining credit |
+| `edit_credit_memo` | Modify an existing credit memo |
+| **Refund Receipts** | |
+| `create_refund_receipt` | Refund a customer on the spot from a bank or card account (`refund_from_account`, optional `payment_method`; lines take `class_name`) |
+| `get_refund_receipt` | Fetch a refund receipt by ID |
+| `edit_refund_receipt` | Modify an existing refund receipt |
 | **Deposits** | |
 | `create_deposit` | Create a bank deposit (lines take `entity_name`/`entity_type`) |
 | `get_deposit` | Fetch a deposit by ID |
@@ -392,7 +406,7 @@ The flags work in a `.env` file or in the MCP config `env` block:
 | `edit_attachment` | Change an attachment's note or include-on-send flag, or link it to another record |
 | `download_attachment` | Short-lived download URL; locally, `save_to_file: true` saves it to a temp file |
 | **Delete** | |
-| `delete_entity` | Void, delete or deactivate a record behind a two-step confirmation token: voids invoices, sales receipts, received payments and bill payments (delete optional); deletes journal entries, bills, deposits, expenses, vendor credits and attachments; deactivates customers, vendors, employees and items |
+| `delete_entity` | Void, delete or deactivate a record behind a two-step confirmation token: voids invoices, sales receipts, refund receipts, received payments and bill payments (delete optional); deletes journal entries, bills, estimates, credit memos, deposits, expenses, vendor credits and attachments; deactivates customers, vendors, employees and items |
 
 ### Deleting Is Two Steps
 

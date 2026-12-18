@@ -6,32 +6,24 @@ import {
   promisifyWrite,
   getAccountCache,
   getDepartmentCache,
-  resolveItem,
   resolveCustomer,
   resolveAccountRef,
   toQboRef,
 } from "../../client/index.js";
-import { buildQboUrl, validateAmount, toDollars, formatDollars, sumCents, outputReport, formatUpdateResult } from "../../utils/index.js";
-
-interface SalesReceiptLineChange {
-  line_id?: string;
-  item_name?: string;
-  item_id?: string;
-  amount?: number;
-  qty?: number;
-  unit_price?: number;
-  description?: string;
-  delete?: boolean;
-}
-
-interface CreateSalesReceiptLine {
-  item_name?: string;
-  item_id?: string;
-  amount?: number;
-  qty?: number;
-  unit_price?: number;
-  description?: string;
-}
+import { buildQboUrl, formatDollars, outputReport, formatUpdateResult } from "../../utils/index.js";
+import {
+  buildSalesLines,
+  applySalesLineChanges,
+  formatResolvedLines,
+  formatUpdatedLines,
+  formatStoredLines,
+  classDropWarning,
+  withWarning,
+  type SalesLineInput,
+  type SalesLineChange,
+  type QboSalesLine,
+  type ClassRequest,
+} from "./sales-lines.js";
 
 export async function handleCreateSalesReceipt(
   client: QuickBooks,
@@ -44,7 +36,7 @@ export async function handleCreateSalesReceipt(
     department_id?: string;
     memo?: string;
     doc_number?: string;
-    lines: CreateSalesReceiptLine[];
+    lines: SalesLineInput[];
     draft?: boolean;
   }
 ): Promise<{ content: Array<{ type: string; text: string }> }> {
@@ -101,42 +93,8 @@ export async function handleCreateSalesReceipt(
   }
 
   // Resolve lines
-  const resolvedLines = await Promise.all(lines.map(async (line) => {
-    const itemInput = line.item_name || line.item_id;
-    if (!itemInput) {
-      throw new Error("Each line must have either item_name or item_id");
-    }
-    if (line.amount === undefined && (line.qty === undefined || line.unit_price === undefined)) {
-      throw new Error(`Line for "${itemInput}" requires amount, or both qty and unit_price`);
-    }
-
-    const itemRef = await resolveItem(client, itemInput);
-
-    const qty = line.qty ?? 1;
-    let amountCents: number;
-    let unitPriceDollars: number;
-
-    if (line.amount !== undefined) {
-      amountCents = validateAmount(line.amount, `Line for ${itemRef.name}`);
-      unitPriceDollars = toDollars(amountCents) / qty;
-    } else {
-      const upCents = validateAmount(line.unit_price!, `Line unit_price for ${itemRef.name}`);
-      unitPriceDollars = toDollars(upCents);
-      amountCents = upCents * qty;
-    }
-
-    return {
-      itemRef,
-      qty,
-      unitPriceDollars,
-      amountCents,
-      amountDollars: toDollars(amountCents),
-      description: line.description,
-    };
-  }));
-
-  // Calculate total
-  const totalCents = sumCents(resolvedLines.map(l => l.amountCents));
+  const { resolved: resolvedLines, lines: qboLines, totalCents, classRequests } =
+    await buildSalesLines(client, lines);
 
   // Build QuickBooks SalesReceipt object
   const srObject: Record<string, unknown> = {
@@ -146,16 +104,7 @@ export async function handleCreateSalesReceipt(
     ...(departmentRef && { DepartmentRef: departmentRef }),
     ...(memo && { PrivateNote: memo }),
     ...(doc_number && { DocNumber: doc_number }),
-    Line: resolvedLines.map((line) => ({
-      Amount: line.amountDollars,
-      DetailType: "SalesItemLineDetail",
-      ...(line.description && { Description: line.description }),
-      SalesItemLineDetail: {
-        ItemRef: line.itemRef,
-        Qty: line.qty,
-        UnitPrice: line.unitPriceDollars,
-      },
-    })),
+    Line: qboLines,
   };
 
   if (draft) {
@@ -171,9 +120,7 @@ export async function handleCreateSalesReceipt(
       `Total: $${formatDollars(totalCents)}`,
       "",
       "Lines:",
-      ...resolvedLines.map(l =>
-        `  ${l.itemRef.name}: Qty ${l.qty} × $${l.unitPriceDollars.toFixed(2)} = $${l.amountDollars.toFixed(2)}${l.description ? ` "${l.description}"` : ""}`
-      ),
+      ...formatResolvedLines(resolvedLines),
       "",
       "Set draft=false to create this sales receipt.",
     ].join("\n");
@@ -187,6 +134,9 @@ export async function handleCreateSalesReceipt(
   const result = await promisifyWrite<unknown>((cb) =>
     client.createSalesReceipt(srObject, cb)
   ) as { Id: string; DocNumber?: string };
+  const warning = await classDropWarning(client, qboLines, classRequests, result, {
+    entityLabel: "sales receipt", editTool: "edit_sales_receipt",
+  });
 
   const qboUrl = buildQboUrl("salesreceipt", "txnId", result.Id);
 
@@ -202,7 +152,7 @@ export async function handleCreateSalesReceipt(
   ].join("\n");
 
   return {
-    content: [{ type: "text", text: response }],
+    content: [{ type: "text", text: withWarning(response, warning) }],
   };
 }
 
@@ -258,19 +208,7 @@ export async function handleGetSalesReceipt(
     'Lines:',
   ];
 
-  for (const line of salesReceipt.Line || []) {
-    if (line.SalesItemLineDetail) {
-      const detail = line.SalesItemLineDetail;
-      const itemName = detail.ItemRef?.name || detail.ItemRef?.value || '(no item)';
-      const qty = detail.Qty ?? 1;
-      const unitPrice = detail.UnitPrice ?? line.Amount;
-      const acctStr = detail.ItemAccountRef?.name ? ` → ${detail.ItemAccountRef.name}` : '';
-      const descStr = line.Description ? ` "${line.Description}"` : '';
-      lines.push(`  Line ${line.Id}: ${itemName} (Qty: ${qty} × $${unitPrice.toFixed(2)}) = $${line.Amount.toFixed(2)}${acctStr}${descStr}`);
-    } else if (line.DetailType === 'SubTotalLineDetail') {
-      lines.push(`  SubTotal: $${line.Amount.toFixed(2)}`);
-    }
-  }
+  lines.push(...formatStoredLines(salesReceipt.Line as QboSalesLine[] | undefined));
 
   lines.push('');
   lines.push(`View in QuickBooks: ${qboUrl}`);
@@ -287,7 +225,7 @@ export async function handleEditSalesReceipt(
     customer_name?: string;
     deposit_to_account?: string;
     department_name?: string;
-    lines?: SalesReceiptLineChange[];
+    lines?: SalesLineChange[];
     draft?: boolean;
   }
 ): Promise<{ content: Array<{ type: string; text: string }> }> {
@@ -331,14 +269,6 @@ export async function handleEditSalesReceipt(
     sparse: true,
   };
 
-  if (lineChanges && lineChanges.length > 0) {
-    // Seed with the existing lines, stripping read-only fields
-    updated.Line = current.Line.map(line => {
-      const { LineNum, ...rest } = line as Record<string, unknown>;
-      return rest;
-    });
-  }
-
   if (txn_date !== undefined) updated.TxnDate = txn_date;
   if (memo !== undefined) updated.PrivateNote = memo;
 
@@ -349,7 +279,6 @@ export async function handleEditSalesReceipt(
 
   // Resolve deposit_to_account if provided (needs account cache)
   if (deposit_to_account !== undefined) {
-    const { getAccountCache } = await import("../../client/index.js");
     const acctCache = await getAccountCache(client);
     updated.DepositToAccountRef = toQboRef(
       resolveAccountRef(acctCache, deposit_to_account, { label: "Deposit account" })
@@ -368,83 +297,11 @@ export async function handleEditSalesReceipt(
   }
 
   // Process line changes if provided
-  // Use updated.Line if available (for full updates with stripped read-only fields), else current.Line
-  let finalLines = [...((updated.Line as typeof current.Line) || current.Line)];
-
+  let classRequests: ClassRequest[] = [];
   if (lineChanges && lineChanges.length > 0) {
-    for (const change of lineChanges) {
-      if (change.line_id) {
-        const lineIndex = finalLines.findIndex(l => l.Id === change.line_id);
-        if (lineIndex === -1) {
-          throw new Error(`Line ID ${change.line_id} not found in sales receipt`);
-        }
-
-        if (change.delete) {
-          finalLines.splice(lineIndex, 1);
-        } else {
-          const line = { ...finalLines[lineIndex] };
-          const detail = { ...(line.SalesItemLineDetail || {}) } as {
-            ItemRef?: { value: string; name?: string };
-            Qty?: number;
-            UnitPrice?: number;
-            ItemAccountRef?: { value: string; name?: string };
-            TaxCodeRef?: { value: string; name?: string };
-          };
-
-          if (change.amount !== undefined) {
-            const amountCents = validateAmount(change.amount, `Line ${change.line_id}`);
-            line.Amount = toDollars(amountCents);
-            // Update UnitPrice to match if Qty is 1 (common case)
-            if (detail.Qty === 1 || detail.Qty === undefined) {
-              detail.UnitPrice = toDollars(amountCents);
-            }
-          }
-          if (change.description !== undefined) line.Description = change.description;
-
-          line.SalesItemLineDetail = detail as typeof line.SalesItemLineDetail;
-          line.DetailType = 'SalesItemLineDetail';
-          finalLines[lineIndex] = line;
-        }
-      } else {
-        // New line — requires item reference
-        const itemInput = change.item_name || change.item_id;
-        if (!itemInput) {
-          throw new Error('New lines require item_name or item_id');
-        }
-        if (change.amount === undefined && (change.qty === undefined || change.unit_price === undefined)) {
-          throw new Error('New lines require amount, or both qty and unit_price');
-        }
-
-        const itemRef = await resolveItem(client, itemInput);
-
-        const qty = change.qty ?? 1;
-        let amountCents: number;
-        let unitPriceDollars: number;
-
-        if (change.amount !== undefined) {
-          amountCents = validateAmount(change.amount, `New line for ${itemRef.name}`);
-          unitPriceDollars = toDollars(amountCents) / qty;
-        } else {
-          const upCents = validateAmount(change.unit_price!, `New line unit_price for ${itemRef.name}`);
-          unitPriceDollars = toDollars(upCents);
-          amountCents = upCents * qty;
-        }
-
-        const newLine = {
-          DetailType: 'SalesItemLineDetail',
-          Amount: toDollars(amountCents),
-          ...(change.description && { Description: change.description }),
-          SalesItemLineDetail: {
-            ItemRef: itemRef,
-            Qty: qty,
-            UnitPrice: unitPriceDollars,
-          },
-        } as typeof finalLines[0];
-        finalLines.push(newLine);
-      }
-    }
-
-    updated.Line = finalLines;
+    const applied = await applySalesLineChanges(client, current.Line as QboSalesLine[], lineChanges, "sales receipt");
+    updated.Line = applied.lines;
+    classRequests = applied.classRequests;
   }
 
   const qboUrl = buildQboUrl("salesreceipt", "txnId", id);
@@ -477,14 +334,7 @@ export async function handleEditSalesReceipt(
     if (updated.Line) {
       previewLines.push('');
       previewLines.push('Updated Lines:');
-      for (const line of updated.Line as typeof finalLines) {
-        const detail = line.SalesItemLineDetail;
-        if (detail) {
-          const itemName = detail.ItemRef?.name || detail.ItemRef?.value || '(item)';
-          const descStr = line.Description ? ` "${line.Description}"` : '';
-          previewLines.push(`  ${itemName}: $${line.Amount.toFixed(2)}${descStr}`);
-        }
-      }
+      previewLines.push(...formatUpdatedLines(updated.Line as QboSalesLine[]));
     }
 
     previewLines.push('');
@@ -498,8 +348,11 @@ export async function handleEditSalesReceipt(
   const result = await promisifyWrite<unknown>((cb) =>
     client.updateSalesReceipt(updated, cb)
   ) as { Id: string; SyncToken: string };
+  const warning = await classDropWarning(client, (updated.Line as QboSalesLine[]) ?? [], classRequests, result, {
+    entityLabel: "sales receipt", editTool: "edit_sales_receipt",
+  });
 
   return {
-    content: [{ type: "text", text: formatUpdateResult("Sales Receipt", id, current.SyncToken, result.SyncToken, qboUrl) }],
+    content: [{ type: "text", text: withWarning(formatUpdateResult("Sales Receipt", id, current.SyncToken, result.SyncToken, qboUrl), warning) }],
   };
 }

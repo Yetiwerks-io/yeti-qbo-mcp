@@ -23,7 +23,10 @@ export {
 export { handleCreateBill, handleGetBill, handleEditBill } from './bill.js';
 export { handleCreateExpense, handleGetExpense, handleEditExpense } from './expense.js';
 export { handleCreateSalesReceipt, handleGetSalesReceipt, handleEditSalesReceipt } from './sales-receipt.js';
-export { handleCreateInvoice, handleGetInvoice, handleEditInvoice } from './invoice.js';
+export { handleCreateInvoice, handleGetInvoice, handleEditInvoice, handleSendInvoice } from './invoice.js';
+export { handleCreateEstimate, handleGetEstimate, handleEditEstimate, handleSendEstimate } from './estimate.js';
+export { handleCreateCreditMemo, handleGetCreditMemo, handleEditCreditMemo } from './credit-memo.js';
+export { handleCreateRefundReceipt, handleGetRefundReceipt, handleEditRefundReceipt } from './refund-receipt.js';
 export { handleCreateDeposit, handleGetDeposit, handleEditDeposit } from './deposit.js';
 export { handleCreateVendorCredit, handleGetVendorCredit, handleEditVendorCredit } from './vendor-credit.js';
 export { handleCreateBillPayment, handleGetBillPayment } from './bill-payment.js';

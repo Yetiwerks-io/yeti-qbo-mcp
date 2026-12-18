@@ -29,6 +29,122 @@ const ATTACHMENT_TARGET_ENUM = ["invoice", "bill", "expense", "journal_entry", "
 
 const AUTH = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true } as const;
 
+// Line class on a sales form (invoice, sales receipt, estimate, credit memo,
+// refund receipt). QBO silently drops it when the company doesn't track classes
+// per row, so the handlers check the saved lines and warn.
+const SALES_LINE_CLASS_PROPERTIES = {
+  class_name: {
+    type: "string",
+    description: "Class name for this line (auto-resolved to ID). Requires class tracking per row in QuickBooks; if QuickBooks drops it, the result says so.",
+  },
+  class_id: {
+    type: "string",
+    description: "Class ID (use if you already know it, otherwise use class_name)",
+  },
+} as const;
+
+// Lines of a new sales form.
+const SALES_LINE_PROPERTIES = {
+  item_name: {
+    type: "string",
+    description: "Item (product/service) name. Will be looked up to get ID.",
+  },
+  item_id: {
+    type: "string",
+    description: "Item ID (use if you already know it, otherwise use item_name)",
+  },
+  amount: {
+    type: "number",
+    description: "Line amount. Give amount, or qty and unit_price (if all three, they must agree).",
+  },
+  qty: {
+    type: "number",
+    description: "Quantity (default: 1)",
+  },
+  unit_price: {
+    type: "number",
+    description: "Price per unit (if omitted, computed from amount / qty)",
+  },
+  description: {
+    type: "string",
+    description: "Line description (optional)",
+  },
+  ...SALES_LINE_CLASS_PROPERTIES,
+} as const;
+
+// Line changes on an existing sales form.
+const SALES_LINE_CHANGE_PROPERTIES = {
+  line_id: {
+    type: "string",
+    description: "ID of existing line to update (omit to add a new line)",
+  },
+  ...SALES_LINE_PROPERTIES,
+  amount: {
+    type: "number",
+    description: "Line amount. On an existing line, changing qty alone keeps the unit price and recomputes the amount.",
+  },
+  delete: {
+    type: "boolean",
+    description: "Set true to remove this line (requires line_id)",
+  },
+} as const;
+
+// Header fields shared by the newer sales forms (estimate, credit memo,
+// refund receipt). Create and edit take the same names.
+const SALES_FORM_HEADER_PROPERTIES = {
+  customer_name: {
+    type: "string",
+    description: "Customer display name. Will be looked up to get ID.",
+  },
+  customer_id: {
+    type: "string",
+    description: "Customer ID (use if you already know it, otherwise use customer_name)",
+  },
+  department_name: {
+    type: "string",
+    description: "Header-level department/location name. Will be looked up to get ID.",
+  },
+  department_id: {
+    type: "string",
+    description: "Header-level department/location ID",
+  },
+  doc_number: {
+    type: "string",
+    description: "Reference number (optional; QuickBooks auto-assigns if custom numbering is off)",
+  },
+  memo: {
+    type: "string",
+    description: "Private memo (internal, not shown to the customer)",
+  },
+  customer_memo: {
+    type: "string",
+    description: "Message shown to the customer on the form",
+  },
+  bill_email: {
+    type: "string",
+    description: "Customer email address for the form (used when it is emailed)",
+  },
+} as const;
+
+const SEND_FORM_PROPERTIES = {
+  id: {
+    type: "string",
+    description: "ID of the form to email",
+  },
+  send_to: {
+    type: "string",
+    description: "Recipient email address. Defaults to the Bill Email on the form. QuickBooks may record this address as the form's Bill Email.",
+  },
+  allow_resend: {
+    type: "boolean",
+    description: "Send even if the form was already emailed (EmailStatus EmailSent). QuickBooks does not deduplicate sends, so only set this when the user asked to send it again.",
+  },
+  draft: {
+    type: "boolean",
+    description: "If true (default), show the recipient and a summary without sending. Set false to send the email.",
+  },
+} as const;
+
 export const toolDefinitions = [
   {
     name: "qbo_authenticate",
@@ -1105,7 +1221,7 @@ export const toolDefinitions = [
               },
               item_name: {
                 type: "string",
-                description: "Item (product/service) name for new lines (e.g., 'Sales', 'Catering'). Auto-resolved to ID.",
+                description: "Item (product/service) name — required for new lines, or changes an existing line's item (e.g., 'Sales', 'Catering'). Auto-resolved to ID.",
               },
               item_id: {
                 type: "string",
@@ -1127,6 +1243,7 @@ export const toolDefinitions = [
                 type: "string",
                 description: "Line description",
               },
+              ...SALES_LINE_CLASS_PROPERTIES,
               delete: {
                 type: "boolean",
                 description: "Set true to remove this line (requires line_id)",
@@ -1211,6 +1328,7 @@ export const toolDefinitions = [
                 type: "string",
                 description: "Line description (optional)",
               },
+              ...SALES_LINE_CLASS_PROPERTIES,
             },
             required: [],
           },
@@ -1312,6 +1430,7 @@ export const toolDefinitions = [
                 type: "string",
                 description: "Line description (optional)",
               },
+              ...SALES_LINE_CLASS_PROPERTIES,
             },
             required: [],
           },
@@ -1402,7 +1521,7 @@ export const toolDefinitions = [
               },
               item_name: {
                 type: "string",
-                description: "Item (product/service) name for new lines (e.g., 'Sales', 'Catering'). Auto-resolved to ID.",
+                description: "Item (product/service) name — required for new lines, or changes an existing line's item (e.g., 'Sales', 'Catering'). Auto-resolved to ID.",
               },
               item_id: {
                 type: "string",
@@ -1424,11 +1543,294 @@ export const toolDefinitions = [
                 type: "string",
                 description: "Line description",
               },
+              ...SALES_LINE_CLASS_PROPERTIES,
               delete: {
                 type: "boolean",
                 description: "Set true to remove this line (requires line_id)",
               },
             },
+          },
+        },
+        draft: {
+          type: "boolean",
+          description: "If true, validate and show preview without saving (default: true)",
+        },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "send_invoice",
+    annotations: { title: "Email QuickBooks invoice", ...CREATE },
+    description: "Email an invoice's PDF to the customer from QuickBooks. Defaults to draft=true, which shows the recipient and an invoice summary (total, balance, due date) without sending; draft=false sends. Refuses an invoice that was already emailed unless allow_resend=true, since every send emails the customer again.",
+    inputSchema: {
+      type: "object",
+      properties: SEND_FORM_PROPERTIES,
+      required: ["id"],
+    },
+  },
+  {
+    name: "create_estimate",
+    annotations: { title: "Create QuickBooks estimate", ...CREATE },
+    description: "Create an estimate (quote) for a customer. Accepts item/customer/department/class names (will lookup IDs automatically). customer_name or customer_id is REQUIRED. Lines use SalesItemLineDetail (product/service references). An estimate does not post to the books. Returns estimate details and a link to view in QuickBooks.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        txn_date: {
+          type: "string",
+          description: "Estimate date in YYYY-MM-DD format",
+        },
+        ...SALES_FORM_HEADER_PROPERTIES,
+        expiration_date: {
+          type: "string",
+          description: "Date the estimate expires, YYYY-MM-DD (optional)",
+        },
+        txn_status: {
+          type: "string",
+          enum: ["Pending", "Accepted", "Closed", "Rejected"],
+          description: "Estimate status (QuickBooks defaults to Pending)",
+        },
+        lines: {
+          type: "array",
+          description: "Line items. Each references an item (product/service). Provide item_name OR item_id.",
+          items: {
+            type: "object",
+            properties: SALES_LINE_PROPERTIES,
+            required: [],
+          },
+        },
+        draft: {
+          type: "boolean",
+          description: "If true, validate and show preview without creating (default: true)",
+        },
+      },
+      required: ["txn_date", "lines"],
+    },
+  },
+  {
+    name: "get_estimate",
+    annotations: { title: "Get QuickBooks estimate", ...READ },
+    description: "Fetch a single estimate by ID with full details including SyncToken (needed for edits): customer, status, expiration, email status, linked invoice, and lines with items/qty/price/class.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string",
+          description: "The estimate ID",
+        },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "edit_estimate",
+    annotations: { title: "Edit QuickBooks estimate", ...EDIT_LINES },
+    description: "Modify an existing estimate. Can update date, expiration date, status, customer, department, memos, email, reference number, and/or lines. For lines: provide line_id to update an existing line, omit line_id to add a new line (requires item_name), set delete=true to remove.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string",
+          description: "Estimate ID to edit",
+        },
+        txn_date: {
+          type: "string",
+          description: "New estimate date, YYYY-MM-DD",
+        },
+        ...SALES_FORM_HEADER_PROPERTIES,
+        expiration_date: {
+          type: "string",
+          description: "New expiration date, YYYY-MM-DD",
+        },
+        txn_status: {
+          type: "string",
+          enum: ["Pending", "Accepted", "Closed", "Rejected"],
+          description: "New estimate status",
+        },
+        lines: {
+          type: "array",
+          description: "Line modifications. Provide line_id to update an existing line, omit to add a new line.",
+          items: {
+            type: "object",
+            properties: SALES_LINE_CHANGE_PROPERTIES,
+          },
+        },
+        draft: {
+          type: "boolean",
+          description: "If true, validate and show preview without saving (default: true)",
+        },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "send_estimate",
+    annotations: { title: "Email QuickBooks estimate", ...CREATE },
+    description: "Email an estimate's PDF to the customer from QuickBooks. Defaults to draft=true, which shows the recipient and an estimate summary without sending; draft=false sends. Refuses an estimate that was already emailed unless allow_resend=true, since every send emails the customer again.",
+    inputSchema: {
+      type: "object",
+      properties: SEND_FORM_PROPERTIES,
+      required: ["id"],
+    },
+  },
+  {
+    name: "create_credit_memo",
+    annotations: { title: "Create QuickBooks credit memo", ...CREATE },
+    description: "Create a credit memo: a credit owed to a customer (returns, allowances). Accepts item/customer/department/class names (will lookup IDs automatically). customer_name or customer_id is REQUIRED. Lines use SalesItemLineDetail with positive amounts for the credit. Creating it does not apply it to an invoice. Returns credit memo details and a link to view in QuickBooks.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        txn_date: {
+          type: "string",
+          description: "Credit memo date in YYYY-MM-DD format",
+        },
+        ...SALES_FORM_HEADER_PROPERTIES,
+        lines: {
+          type: "array",
+          description: "Line items being credited. Each references an item (product/service). Provide item_name OR item_id.",
+          items: {
+            type: "object",
+            properties: SALES_LINE_PROPERTIES,
+            required: [],
+          },
+        },
+        draft: {
+          type: "boolean",
+          description: "If true, validate and show preview without creating (default: true)",
+        },
+      },
+      required: ["txn_date", "lines"],
+    },
+  },
+  {
+    name: "get_credit_memo",
+    annotations: { title: "Get QuickBooks credit memo", ...READ },
+    description: "Fetch a single credit memo by ID with full details including SyncToken (needed for edits), total, remaining credit, and lines.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string",
+          description: "The credit memo ID",
+        },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "edit_credit_memo",
+    annotations: { title: "Edit QuickBooks credit memo", ...EDIT_LINES },
+    description: "Modify an existing credit memo. Can update date, customer, department, memos, email, reference number, and/or lines. For lines: provide line_id to update an existing line, omit line_id to add a new line (requires item_name), set delete=true to remove.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string",
+          description: "Credit memo ID to edit",
+        },
+        txn_date: {
+          type: "string",
+          description: "New date, YYYY-MM-DD",
+        },
+        ...SALES_FORM_HEADER_PROPERTIES,
+        lines: {
+          type: "array",
+          description: "Line modifications. Provide line_id to update an existing line, omit to add a new line.",
+          items: {
+            type: "object",
+            properties: SALES_LINE_CHANGE_PROPERTIES,
+          },
+        },
+        draft: {
+          type: "boolean",
+          description: "If true, validate and show preview without saving (default: true)",
+        },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "create_refund_receipt",
+    annotations: { title: "Create QuickBooks refund receipt", ...CREATE },
+    description: "Create a refund receipt: money paid back to a customer on the spot (the reverse of a sales receipt). refund_from_account is REQUIRED — the bank, credit card or other current asset account the refund is paid out of. Accepts item/customer/department/class/payment-method names (will lookup IDs automatically). Lines use SalesItemLineDetail with positive amounts for what is refunded. Returns refund details and a link to view in QuickBooks.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        txn_date: {
+          type: "string",
+          description: "Refund date in YYYY-MM-DD format",
+        },
+        ...SALES_FORM_HEADER_PROPERTIES,
+        refund_from_account: {
+          type: "string",
+          description: "Account the refund is paid from (name or number), e.g. '1000' or 'Checking'. Must be a Bank, Credit Card or Other Current Asset account.",
+        },
+        payment_method: {
+          type: "string",
+          description: "Payment method name or ID (e.g., 'Check', 'Cash'). Optional.",
+        },
+        lines: {
+          type: "array",
+          description: "Line items being refunded. Each references an item (product/service). Provide item_name OR item_id.",
+          items: {
+            type: "object",
+            properties: SALES_LINE_PROPERTIES,
+            required: [],
+          },
+        },
+        draft: {
+          type: "boolean",
+          description: "If true, validate and show preview without creating (default: true)",
+        },
+      },
+      required: ["txn_date", "refund_from_account", "lines"],
+    },
+  },
+  {
+    name: "get_refund_receipt",
+    annotations: { title: "Get QuickBooks refund receipt", ...READ },
+    description: "Fetch a single refund receipt by ID with full details including SyncToken (needed for edits), the account refunded from, payment method, and lines.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string",
+          description: "The refund receipt ID",
+        },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "edit_refund_receipt",
+    annotations: { title: "Edit QuickBooks refund receipt", ...EDIT_LINES },
+    description: "Modify an existing refund receipt. Can update date, customer, department, memos, email, reference number, refund-from account, payment method, and/or lines. For lines: provide line_id to update an existing line, omit line_id to add a new line (requires item_name), set delete=true to remove.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string",
+          description: "Refund receipt ID to edit",
+        },
+        txn_date: {
+          type: "string",
+          description: "New date, YYYY-MM-DD",
+        },
+        ...SALES_FORM_HEADER_PROPERTIES,
+        refund_from_account: {
+          type: "string",
+          description: "New account the refund is paid from (Bank, Credit Card or Other Current Asset)",
+        },
+        payment_method: {
+          type: "string",
+          description: "New payment method name or ID",
+        },
+        lines: {
+          type: "array",
+          description: "Line modifications. Provide line_id to update an existing line, omit to add a new line.",
+          items: {
+            type: "object",
+            properties: SALES_LINE_CHANGE_PROPERTIES,
           },
         },
         draft: {
@@ -2097,8 +2499,8 @@ export const toolDefinitions = [
       "Show that preview to the user. Step 2: only if they agree, call again with the same entity_type, id and action plus confirmation_token. " +
       "The token is refused if the record changed since the preview, if it was issued for a different record or action, or if it expired or was already used; " +
       "in each case nothing is changed and you must start again from step 1. " +
-      "Default action by type — void (amounts zeroed, record kept; delete also allowed): invoice, sales_receipt, payment, bill_payment. " +
-      "Delete only: journal_entry, bill, deposit, expense, vendor_credit, attachable. " +
+      "Default action by type — void (amounts zeroed, record kept; delete also allowed): invoice, sales_receipt, refund_receipt, payment, bill_payment. " +
+      "Delete only: journal_entry, bill, deposit, expense, vendor_credit, estimate, credit_memo, attachable. " +
       "Deactivate only (reversible; name lists cannot be deleted in QuickBooks): customer, vendor, employee, item. " +
       "confirm=true is still accepted but no longer acts on its own: without a confirmation_token it only returns the preview.",
     inputSchema: {
@@ -2106,7 +2508,7 @@ export const toolDefinitions = [
       properties: {
         entity_type: {
           type: "string",
-          enum: ["journal_entry", "bill", "invoice", "deposit", "sales_receipt", "expense", "vendor_credit", "bill_payment", "payment", "attachable", "customer", "vendor", "employee", "item"],
+          enum: ["journal_entry", "bill", "invoice", "estimate", "credit_memo", "refund_receipt", "deposit", "sales_receipt", "expense", "vendor_credit", "bill_payment", "payment", "attachable", "customer", "vendor", "employee", "item"],
           description: "The type of record. payment is a received customer payment (see receive_payment); customer, vendor, employee and item are name lists and can only be deactivated.",
         },
         id: {
@@ -2116,7 +2518,7 @@ export const toolDefinitions = [
         action: {
           type: "string",
           enum: ["void", "delete", "deactivate"],
-          description: "What to do. Defaults to void for invoice, sales_receipt, payment and bill_payment (which also allow delete), delete for the other transactions, and deactivate for name lists. Pass the same value on both steps.",
+          description: "What to do. Defaults to void for invoice, sales_receipt, refund_receipt, payment and bill_payment (which also allow delete), delete for the other transactions, and deactivate for name lists. Pass the same value on both steps.",
         },
         confirmation_token: {
           type: "string",
