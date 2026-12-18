@@ -5,7 +5,7 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import { toolDefinitions, executeTool } from "./tools/index.js";
+import { getEnabledToolDefinitions, executeTool } from "./tools/index.js";
 
 // Create MCP server
 export const server = new Server(
@@ -20,10 +20,12 @@ export const server = new Server(
   }
 );
 
-// Define available tools
+// Define available tools. Evaluated per request, not at module load: src/index.ts
+// loads .env after this module's imports have run, and the write-safety flags
+// may come from there.
 server.setRequestHandler(ListToolsRequestSchema, async () => {
   return {
-    tools: toolDefinitions,
+    tools: getEnabledToolDefinitions(),
   };
 });
 

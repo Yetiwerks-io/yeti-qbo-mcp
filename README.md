@@ -25,6 +25,8 @@ This is the only QuickBooks MCP server with report tools. Pull a P&L, Balance Sh
 
 Every create and edit operation defaults to **draft/preview mode**. You see exactly what will be written to your books before committing. No accidental journal entries or misclassified expenses.
 
+Need a server that cannot write at all? Set `QBO_READ_ONLY=true` (or switch off creates, edits or deletes individually) — see [Write-Safety Switches](#write-safety-switches).
+
 ### One query tool instead of dozens
 
 Instead of separate search tools for each entity type, a single SQL-like `query` tool works across all QuickBooks entities. AI assistants write SQL naturally, and QuickBooks validates it — no field whitelists to maintain.
@@ -272,6 +274,42 @@ QBO_INLINE_OUTPUT=true
 
 ---
 
+## Write-Safety Switches
+
+Environment flags can take whole categories of tools off the server. Reads are always on.
+
+| Flag | Turns off |
+|------|-----------|
+| `QBO_DISABLE_WRITE` | Every tool that creates or posts something: `create_*`, `receive_payment`, `create_transfer`, and any future write tool |
+| `QBO_DISABLE_UPDATE` | The `edit_*` tools |
+| `QBO_DISABLE_DELETE` | `delete_entity` |
+| `QBO_READ_ONLY` | All three of the above |
+
+A flag is on when set to `true`, `1` or `yes` (any case). `qbo_authenticate` is never switched off, so a read-only local server can still be connected.
+
+Each tool's category comes from its MCP annotations, and it fails closed: any tool that is not marked read-only counts as a write unless it is an edit or the delete tool. A new write tool is therefore covered by `QBO_DISABLE_WRITE` without anyone having to remember to add it.
+
+This is enforced on the server, not just hidden: a disabled tool is left out of the tool list, and a call to it by name is refused before anything runs (`Tool "create_bill" is disabled on this server (QBO_DISABLE_WRITE).`). Over HTTP (Lambda) a disabled tool is simply not in the remote tool list and calls to it are rejected. The server logs the disabled categories to stderr at startup.
+
+The flags work in a `.env` file or in the MCP config `env` block:
+
+```json
+{
+  "mcpServers": {
+    "quickbooks-readonly": {
+      "command": "npx",
+      "args": ["-y", "quickbooks-mcp"],
+      "env": {
+        "QBO_CREDENTIAL_MODE": "local",
+        "QBO_READ_ONLY": "true"
+      }
+    }
+  }
+}
+```
+
+---
+
 ## Environment Variables
 
 | Variable | Default | Description |
@@ -281,6 +319,10 @@ QBO_INLINE_OUTPUT=true
 | `QBO_CLIENT_SECRET` | - | QuickBooks app Client Secret (local mode) |
 | `QBO_CREDENTIAL_FILE` | `~/.quickbooks-mcp/credentials.json` | Custom credential file path. A leading `~` is expanded to your home directory, so it works in an MCP client's JSON `env` block where no shell is present to expand it. |
 | `QBO_INLINE_OUTPUT` | `false` | Return responses inline instead of writing to `/tmp` files. Required when using Claude Desktop or plugin environments where file-based output is not accessible to the model. |
+| `QBO_READ_ONLY` | `false` | Turn off every write, edit and delete tool; reads stay on. See [Write-Safety Switches](#write-safety-switches). |
+| `QBO_DISABLE_WRITE` | `false` | Turn off tools that create or post records (`create_*`, `receive_payment`, ...). |
+| `QBO_DISABLE_UPDATE` | `false` | Turn off the `edit_*` tools. |
+| `QBO_DISABLE_DELETE` | `false` | Turn off `delete_entity`. |
 | `QBO_SANDBOX` | `false` | Use QuickBooks sandbox environment. Also switches the "View in QuickBooks" deep links to `app.sandbox.qbo.intuit.com` so they cannot open the production company. |
 | `AWS_REGION` | `us-east-2` | AWS region (aws mode) |
 | `QBO_SECRET_NAME` | `prod/qbo` | Secrets Manager secret name (aws mode) |

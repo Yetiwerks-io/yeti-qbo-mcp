@@ -9,14 +9,17 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { setOutputMode } from "./utils/output.js";
-import { toolDefinitions, executeTool } from "./tools/index.js";
+import { getEnabledToolDefinitions, executeTool } from "./tools/index.js";
 import { getAuthConfig, validateToken } from "./auth/token-validator.js";
 
 // Set HTTP output mode at module load (before any handlers run)
 setOutputMode("http");
 
-// Filter out qbo_authenticate — not relevant for remote/Lambda usage
-const remoteToolDefinitions = toolDefinitions.filter(
+// Start from the tools the write-safety flags leave on (QBO_DISABLE_* /
+// QBO_READ_ONLY; see tools/safety.ts), then filter out qbo_authenticate — not
+// relevant for remote/Lambda usage. Lambda env is the real process env, so
+// reading it once at module load is safe here.
+const remoteToolDefinitions = getEnabledToolDefinitions().filter(
   (t) => t.name !== "qbo_authenticate"
 );
 

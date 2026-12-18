@@ -7,6 +7,7 @@ import { dirname, join } from "path";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { server } from "./server.js";
 import { setOutputMode } from "./utils/output.js";
+import { disabledCategories } from "./tools/safety.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -16,6 +17,12 @@ config({ path: join(__dirname, "..", ".env"), quiet: true });
 
 if (process.env.QBO_INLINE_OUTPUT === "true") {
   setOutputMode("http");
+}
+
+// One line on stderr so a locked-down server is recognisable from its logs.
+const disabled = disabledCategories();
+if (disabled.length > 0) {
+  console.error(`QuickBooks MCP write-safety: disabled tool categories: ${disabled.join(", ")}`);
 }
 
 // Start the server

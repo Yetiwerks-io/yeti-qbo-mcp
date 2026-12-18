@@ -45,6 +45,10 @@ const ENV_KEYS = [
   "MCP_AUTH_ISSUER",
   "MCP_AUTH_SCOPE",
   "QBO_CREDENTIAL_MODE",
+  "QBO_DISABLE_WRITE",
+  "QBO_DISABLE_UPDATE",
+  "QBO_DISABLE_DELETE",
+  "QBO_READ_ONLY",
 ] as const;
 
 let jwksServer: HttpServer;
@@ -235,6 +239,28 @@ describe("remote tool allow-list", () => {
     assert.ok(withheld.length > 0, "expected at least one tool to be withheld remotely");
 
     for (const name of withheld) {
+      const result = await callTool(handler, name);
+      assert.equal(result.isError, true, `${name} was not rejected`);
+      assert.equal(result.content[0].text, `Unknown tool: ${name}`);
+    }
+  });
+  it("leaves tools switched off by QBO_READ_ONLY out of both lists", async () => {
+    // Read at module load, which is fine in Lambda: its env is the real process
+    // env, with no .env file loaded later.
+    process.env.QBO_READ_ONLY = "true";
+    const { handler, remoteToolNames } = await loadLambda();
+
+    const listed = (await rpc(handler, { method: "tools/list" })) as {
+      tools: Array<{ name: string; annotations?: { readOnlyHint?: boolean } }>;
+    };
+    assert.ok(listed.tools.length > 0);
+    for (const t of listed.tools) {
+      assert.equal(t.annotations?.readOnlyHint, true, `${t.name} advertised under QBO_READ_ONLY`);
+    }
+    assert.deepEqual(new Set(listed.tools.map((t) => t.name)), remoteToolNames);
+
+    for (const name of ["create_bill", "edit_invoice", "delete_entity"]) {
+      assert.ok(!remoteToolNames.has(name), name);
       const result = await callTool(handler, name);
       assert.equal(result.isError, true, `${name} was not rejected`);
       assert.equal(result.content[0].text, `Unknown tool: ${name}`);
