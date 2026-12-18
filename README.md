@@ -337,11 +337,15 @@ QBO_INLINE_OUTPUT=true
 | `receive_payment` | Record a customer payment against open invoices (A/R counterpart to `create_bill_payment`); each line defaults to the invoice's open balance |
 | `create_transfer` | Move money between two of the company's own accounts (bank↔bank, credit-card paydown) |
 | `get_bill_payment` | Fetch a bill payment by ID; flags unapplied amounts |
+| **Time Activities** | |
+| `create_time_activity` | Record time for an employee or vendor (hours/minutes or start/end; billable time needs a customer) |
+| `get_time_activity` | Fetch a time activity by ID |
+| `edit_time_activity` | Sparse-edit a time activity (keeps its duration mode) |
 | **Vendors** | |
 | `create_vendor` | Create a vendor (contact, billing address, terms, account number, 1099 flag) |
 | `edit_vendor` | Sparse-update a vendor; `active: false` deactivates. Read vendors with `query` |
 | **Delete** | |
-| `delete_entity` | Delete any transaction (journal entry, bill, invoice, deposit, sales receipt, expense, vendor credit, bill payment) |
+| `delete_entity` | Delete any transaction (journal entry, bill, invoice, deposit, sales receipt, expense, vendor credit, bill payment, time activity) |
 
 ### Naming Vendors, Customers, and Employees
 
