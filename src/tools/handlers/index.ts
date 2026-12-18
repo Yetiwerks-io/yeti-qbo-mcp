@@ -50,5 +50,8 @@ export {
   handleEditAttachment,
   handleDownloadAttachment,
 } from './attachment.js';
+export { handleCreateItem, handleGetItem, handleEditItem } from './item.js';
+export { handleCreateEmployee, handleGetEmployee, handleEditEmployee } from './employee.js';
+export { handleCreateClass, handleEditClass, handleCreateDepartment, handleEditDepartment } from './tracking-list.js';
 export { handleDeleteEntity } from './delete.js';
 export { handleAuthenticate } from './authenticate.js';

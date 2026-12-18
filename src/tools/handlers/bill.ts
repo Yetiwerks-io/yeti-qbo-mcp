@@ -12,6 +12,7 @@ import {
   resolveAccountRef,
   resolveVendorRef,
   resolveCustomerInput,
+  resolveClassRef as resolveClass,
   toQboRef,
 } from "../../client/index.js";
 import { buildQboUrl, validateAmount, toDollars, formatDollars, sumCents, outputReport, formatUpdateResult } from "../../utils/index.js";
@@ -78,17 +79,7 @@ export async function handleCreateBill(
   ]);
 
   // Resolve a class (location/Class tracking) by id or name to a QBO ClassRef.
-  const resolveClassRef = (nameOrId: string): { value: string; name: string } => {
-    const byId = classCacheData.byId.get(nameOrId);
-    if (byId) return { value: byId.Id, name: byId.FullyQualifiedName || byId.Name };
-    const byName = classCacheData.byName.get(nameOrId.toLowerCase());
-    if (byName) return { value: byName.Id, name: byName.FullyQualifiedName || byName.Name };
-    const byPartial = classCacheData.items.find(c =>
-      (c.FullyQualifiedName || c.Name).toLowerCase().includes(nameOrId.toLowerCase())
-    );
-    if (byPartial) return { value: byPartial.Id, name: byPartial.FullyQualifiedName || byPartial.Name };
-    throw new Error(`Class not found: "${nameOrId}"`);
-  };
+  const resolveClassRef = (nameOrId: string) => resolveClass(classCacheData, nameOrId);
 
   // Resolve vendor
   let vendorRef: { value: string; name: string };
@@ -432,17 +423,7 @@ export async function handleEditBill(
 
     const resolveAcct = (name: string) => toQboRef(resolveAccountRef(acctCache, name));
 
-    const resolveClassRef = (nameOrId: string) => {
-      const byId = classCacheData.byId.get(nameOrId);
-      if (byId) return { value: byId.Id, name: byId.FullyQualifiedName || byId.Name };
-      const byName = classCacheData.byName.get(nameOrId.toLowerCase());
-      if (byName) return { value: byName.Id, name: byName.FullyQualifiedName || byName.Name };
-      const byPartial = classCacheData.items.find(c =>
-        (c.FullyQualifiedName || c.Name).toLowerCase().includes(nameOrId.toLowerCase())
-      );
-      if (byPartial) return { value: byPartial.Id, name: byPartial.FullyQualifiedName || byPartial.Name };
-      throw new Error(`Class not found: "${nameOrId}"`);
-    };
+    const resolveClassRef = (nameOrId: string) => resolveClass(classCacheData, nameOrId);
 
     for (const change of lineChanges) {
       if (change.line_id) {

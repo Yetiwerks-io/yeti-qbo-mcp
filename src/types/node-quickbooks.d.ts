@@ -127,6 +127,20 @@ declare module "node-quickbooks" {
     sendPurchaseOrder(id: string, sendTo: string | undefined, callback: Callback<unknown>): void;
     updateTimeActivity(timeActivity: object, callback: Callback<unknown>): void;
 
+    // Name lists: items, employees, classes, departments
+    createItem(item: object, callback: Callback<unknown>): void;
+    getItem(id: string, callback: Callback<unknown>): void;
+    updateItem(item: object, callback: Callback<unknown>): void;
+    createEmployee(employee: object, callback: Callback<unknown>): void;
+    getEmployee(id: string, callback: Callback<unknown>): void;
+    updateEmployee(employee: object, callback: Callback<unknown>): void;
+    createClass(cls: object, callback: Callback<unknown>): void;
+    getClass(id: string, callback: Callback<unknown>): void;
+    updateClass(cls: object, callback: Callback<unknown>): void;
+    createDepartment(department: object, callback: Callback<unknown>): void;
+    getDepartment(id: string, callback: Callback<unknown>): void;
+    updateDepartment(department: object, callback: Callback<unknown>): void;
+
     // Delete methods
     deleteJournalEntry(idOrEntity: object | string, callback: Callback<unknown>): void;
     deleteBill(idOrEntity: object | string, callback: Callback<unknown>): void;

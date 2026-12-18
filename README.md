@@ -416,6 +416,19 @@ The flags work in a `.env` file or in the MCP config `env` block:
 | `list_attachments` | List the attachments on a record, or find them by file name (paged) |
 | `edit_attachment` | Change an attachment's note or include-on-send flag, or link it to another record |
 | `download_attachment` | Short-lived download URL; locally, `save_to_file: true` saves it to a temp file |
+| **Items** | |
+| `create_item` | Create a Service, NonInventory, or Inventory item; income/expense/asset accounts by name or number |
+| `get_item` | Fetch an item by ID or name, with its accounts shown by number, name, and type |
+| `edit_item` | Sparse-update an item (prices, descriptions, accounts, SKU, taxable); `active: false` deactivates |
+| **Employees** | |
+| `create_employee` | Create an employee record (name, contact, address, hire date, employee number, bill rate); never takes an SSN |
+| `get_employee` | Fetch an employee by ID (SSN and birth date withheld) |
+| `edit_employee` | Sparse-update an employee; `active: false` deactivates. The masked SSN is never sent back |
+| **Classes & Departments** | |
+| `create_class` | Create a class, optionally nested under a parent class |
+| `edit_class` | Rename, re-parent, or deactivate (`active: false`) a class |
+| `create_department` | Create a department/location, optionally nested under a parent |
+| `edit_department` | Rename, re-parent, or deactivate (`active: false`) a department/location |
 | **Delete** | |
 | `delete_entity` | Void, delete or deactivate a record behind a two-step confirmation token: voids invoices, sales receipts, refund receipts, received payments and bill payments (delete optional); deletes journal entries, bills, estimates, credit memos, purchase orders, time activities, deposits, expenses, vendor credits and attachments; deactivates customers, vendors, employees and items |
 

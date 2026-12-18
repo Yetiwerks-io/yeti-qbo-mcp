@@ -4,7 +4,7 @@ import QuickBooks from "node-quickbooks";
 import { promisify, promisifyWrite } from "../../client/index.js";
 import { buildQboUrl, formatUpdateResult } from "../../utils/index.js";
 
-interface AddressInput {
+export interface AddressInput {
   line1?: string;
   line2?: string;
   city?: string;
@@ -12,7 +12,7 @@ interface AddressInput {
   postal_code?: string;
 }
 
-interface QBAddress {
+export interface QBAddress {
   Id?: string;
   Line1?: string;
   Line2?: string;
@@ -59,7 +59,7 @@ export type EditVendorArgs = VendorFields & { id: string; active?: boolean; draf
 
 type ToolResult = { content: Array<{ type: string; text: string }> };
 
-function toQBAddress(input: AddressInput): QBAddress {
+export function toQBAddress(input: AddressInput): QBAddress {
   const addr: QBAddress = {};
   if (input.line1 !== undefined) addr.Line1 = input.line1;
   if (input.line2 !== undefined) addr.Line2 = input.line2;
@@ -69,7 +69,7 @@ function toQBAddress(input: AddressInput): QBAddress {
   return addr;
 }
 
-function formatAddress(addr: QBAddress | undefined): string {
+export function formatAddress(addr: QBAddress | undefined): string {
   if (!addr) return "(none)";
   const cityState = [addr.City, addr.CountrySubDivisionCode].filter(Boolean).join(", ");
   const parts = [addr.Line1, addr.Line2, [cityState, addr.PostalCode].filter(Boolean).join(" ")]
