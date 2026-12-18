@@ -2525,6 +2525,87 @@ export const toolDefinitions = [
     },
   },
   {
+    name: "create_time_activity",
+    annotations: { title: "Create QuickBooks time activity", ...CREATE },
+    description: "Record a timesheet entry for an employee or a vendor (contractor). Give the duration as hours/minutes, or as start_time/end_time (ISO 8601 with UTC offset) with an optional break — not both. Billable time needs a customer and may carry an hourly_rate; QuickBooks pulls billable time onto that customer's next invoice. Names resolve automatically. Defaults to draft: true for a preview.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        employee_name: { type: "string", description: "Employee display name (give an employee or a vendor, not both)" },
+        employee_id: { type: "string", description: "Employee ID" },
+        vendor_name: { type: "string", description: "Vendor (contractor) display name" },
+        vendor_id: { type: "string", description: "Vendor ID" },
+        txn_date: { type: "string", description: "Date worked (YYYY-MM-DD)" },
+        customer_name: { type: "string", description: "Customer/project the time is for (required when billable)" },
+        customer_id: { type: "string", description: "Customer ID" },
+        item_name: { type: "string", description: "Service item" },
+        item_id: { type: "string", description: "Service item ID" },
+        hours: { type: "number", description: "Whole hours, 0-24 (with minutes; not with start_time/end_time)" },
+        minutes: { type: "number", description: "Whole minutes, 0-59" },
+        start_time: { type: "string", description: "Start, ISO 8601 with offset, e.g. 2026-03-02T09:00:00-08:00" },
+        end_time: { type: "string", description: "End, ISO 8601 with offset" },
+        break_hours: { type: "number", description: "Break hours (with start_time/end_time only)" },
+        break_minutes: { type: "number", description: "Break minutes, 0-59 (with start_time/end_time only)" },
+        hourly_rate: { type: "number", description: "Billing rate per hour (billable time only)" },
+        billable_status: { type: "string", enum: ["Billable", "NotBillable"], description: "Default NotBillable. Billable requires a customer." },
+        description: { type: "string", description: "Description of the work" },
+        class_name: { type: "string", description: "Class name" },
+        class_id: { type: "string", description: "Class ID" },
+        department_name: { type: "string", description: "Department/location name" },
+        department_id: { type: "string", description: "Department/location ID" },
+        draft: { type: "boolean", description: "If true, validate and show preview without creating (default: true)" },
+      },
+      required: ["txn_date"],
+    },
+  },
+  {
+    name: "get_time_activity",
+    annotations: { title: "Get QuickBooks time activity", ...READ },
+    description: "Fetch a single time activity by ID: worker (employee or vendor), date, duration, customer, service item, billable status and rate, SyncToken.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "The time activity ID" },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "edit_time_activity",
+    annotations: { title: "Edit QuickBooks time activity", ...EDIT },
+    description: "Sparse-edit a time activity. An entry keeps its duration mode: edit hours/minutes on an hours entry, start_time/end_time/break on a clocked entry. The worker can change to another employee (or another vendor) but not between the two. Defaults to draft: true for a before/after preview.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Time activity ID to edit" },
+        employee_name: { type: "string", description: "New employee (entry must already be for an employee)" },
+        employee_id: { type: "string", description: "New employee ID" },
+        vendor_name: { type: "string", description: "New vendor (entry must already be for a vendor)" },
+        vendor_id: { type: "string", description: "New vendor ID" },
+        txn_date: { type: "string", description: "New date (YYYY-MM-DD)" },
+        customer_name: { type: "string", description: "New customer/project" },
+        customer_id: { type: "string", description: "New customer ID" },
+        item_name: { type: "string", description: "New service item" },
+        item_id: { type: "string", description: "New service item ID" },
+        hours: { type: "number", description: "New whole hours, 0-24" },
+        minutes: { type: "number", description: "New whole minutes, 0-59" },
+        start_time: { type: "string", description: "New start, ISO 8601 with offset" },
+        end_time: { type: "string", description: "New end, ISO 8601 with offset" },
+        break_hours: { type: "number", description: "New break hours" },
+        break_minutes: { type: "number", description: "New break minutes, 0-59" },
+        hourly_rate: { type: "number", description: "New billing rate (billable time only)" },
+        billable_status: { type: "string", enum: ["Billable", "NotBillable"], description: "New billable status" },
+        description: { type: "string", description: "New description" },
+        class_name: { type: "string", description: "New class name" },
+        class_id: { type: "string", description: "New class ID" },
+        department_name: { type: "string", description: "New department/location name" },
+        department_id: { type: "string", description: "New department/location ID" },
+        draft: { type: "boolean", description: "If true, show preview without applying (default: true)" },
+      },
+      required: ["id"],
+    },
+  },
+  {
     name: "upload_attachment",
     annotations: { title: "Upload QuickBooks attachment", ...CREATE },
     description: "Attach a file to a transaction or name-list record (invoice, bill, expense, journal entry, customer, vendor, ...). " +
@@ -2640,7 +2721,7 @@ export const toolDefinitions = [
       "The token is refused if the record changed since the preview, if it was issued for a different record or action, or if it expired or was already used; " +
       "in each case nothing is changed and you must start again from step 1. " +
       "Default action by type — void (amounts zeroed, record kept; delete also allowed): invoice, sales_receipt, refund_receipt, payment, bill_payment. " +
-      "Delete only: journal_entry, bill, deposit, expense, vendor_credit, estimate, credit_memo, purchase_order, attachable. " +
+      "Delete only: journal_entry, bill, deposit, expense, vendor_credit, estimate, credit_memo, purchase_order, time_activity, attachable. " +
       "Deactivate only (reversible; name lists cannot be deleted in QuickBooks): customer, vendor, employee, item. " +
       "confirm=true is still accepted but no longer acts on its own: without a confirmation_token it only returns the preview.",
     inputSchema: {
@@ -2648,7 +2729,7 @@ export const toolDefinitions = [
       properties: {
         entity_type: {
           type: "string",
-          enum: ["journal_entry", "bill", "invoice", "estimate", "credit_memo", "refund_receipt", "purchase_order", "deposit", "sales_receipt", "expense", "vendor_credit", "bill_payment", "payment", "attachable", "customer", "vendor", "employee", "item"],
+          enum: ["journal_entry", "bill", "invoice", "estimate", "credit_memo", "refund_receipt", "purchase_order", "time_activity", "deposit", "sales_receipt", "expense", "vendor_credit", "bill_payment", "payment", "attachable", "customer", "vendor", "employee", "item"],
           description: "The type of record. payment is a received customer payment (see receive_payment); customer, vendor, employee and item are name lists and can only be deactivated.",
         },
         id: {

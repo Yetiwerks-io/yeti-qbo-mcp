@@ -36,6 +36,11 @@ export { handleCreateRefundReceipt, handleGetRefundReceipt, handleEditRefundRece
 export { handleCreateDeposit, handleGetDeposit, handleEditDeposit } from './deposit.js';
 export { handleCreateVendorCredit, handleGetVendorCredit, handleEditVendorCredit } from './vendor-credit.js';
 export { handleCreateBillPayment, handleGetBillPayment } from './bill-payment.js';
+export {
+  handleCreateTimeActivity,
+  handleGetTimeActivity,
+  handleEditTimeActivity,
+} from './time-activity.js';
 export { handleCreateCustomer, handleGetCustomer, handleEditCustomer } from './customer.js';
 export { handleCreateVendor, handleEditVendor } from './vendor.js';
 export {

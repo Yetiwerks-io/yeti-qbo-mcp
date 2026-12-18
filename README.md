@@ -401,6 +401,10 @@ The flags work in a `.env` file or in the MCP config `env` block:
 | `receive_payment` | Record a customer payment against open invoices (A/R counterpart to `create_bill_payment`); each line defaults to the invoice's open balance |
 | `create_transfer` | Move money between two of the company's own accounts (bank↔bank, credit-card paydown) |
 | `get_bill_payment` | Fetch a bill payment by ID; flags unapplied amounts |
+| **Time Activities** | |
+| `create_time_activity` | Record time for an employee or vendor (hours/minutes or start/end; billable time needs a customer) |
+| `get_time_activity` | Fetch a time activity by ID |
+| `edit_time_activity` | Sparse-edit a time activity (keeps its duration mode) |
 | **Vendors** | |
 | `create_vendor` | Create a vendor (contact, billing address, terms, account number, 1099 flag) |
 | `edit_vendor` | Sparse-update a vendor; `active: false` deactivates. Read vendors with `query` |
@@ -411,7 +415,7 @@ The flags work in a `.env` file or in the MCP config `env` block:
 | `edit_attachment` | Change an attachment's note or include-on-send flag, or link it to another record |
 | `download_attachment` | Short-lived download URL; locally, `save_to_file: true` saves it to a temp file |
 | **Delete** | |
-| `delete_entity` | Void, delete or deactivate a record behind a two-step confirmation token: voids invoices, sales receipts, refund receipts, received payments and bill payments (delete optional); deletes journal entries, bills, estimates, credit memos, purchase orders, deposits, expenses, vendor credits and attachments; deactivates customers, vendors, employees and items |
+| `delete_entity` | Void, delete or deactivate a record behind a two-step confirmation token: voids invoices, sales receipts, refund receipts, received payments and bill payments (delete optional); deletes journal entries, bills, estimates, credit memos, purchase orders, time activities, deposits, expenses, vendor credits and attachments; deactivates customers, vendors, employees and items |
 
 ### Deleting Is Two Steps
 

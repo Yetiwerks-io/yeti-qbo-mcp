@@ -20,7 +20,7 @@ import {
 type EntityType =
   | "journal_entry" | "bill" | "invoice" | "deposit" | "sales_receipt" | "expense" | "vendor_credit"
   | "bill_payment" | "payment" | "attachable"
-  | "estimate" | "credit_memo" | "refund_receipt" | "purchase_order"
+  | "estimate" | "credit_memo" | "refund_receipt" | "purchase_order" | "time_activity"
   | "customer" | "vendor" | "employee" | "item";
 
 /**
@@ -231,6 +231,24 @@ const ENTITY_CONFIG: Record<EntityType, EntityConfig> = {
       if (linked && linked.length > 0) {
         lines.push(`  Received into: ${linked.map(t => `${t.TxnType} #${t.TxnId}`).join(", ")}`);
       }
+      return lines.join("\n");
+    },
+  },
+  time_activity: {
+    getMethod: "getTimeActivity",
+    deleteMethod: "deleteTimeActivity",
+    label: "Time Activity",
+    formatSummary: (e) => {
+      const isVendor = e.NameOf === "Vendor";
+      const who = ((isVendor ? e.VendorRef : e.EmployeeRef) as Record<string, string>)?.name || "(no worker)";
+      const lines = [`Time Activity #${e.Id} — ${who}`];
+      lines.push(`  Date: ${e.TxnDate}`);
+      if (e.StartTime && e.EndTime) lines.push(`  Time: ${e.StartTime} → ${e.EndTime}`);
+      else lines.push(`  Time: ${e.Hours ?? 0}h ${String(e.Minutes ?? 0).padStart(2, "0")}m`);
+      const customer = (e.CustomerRef as Record<string, string>)?.name;
+      if (customer) lines.push(`  Customer: ${customer}`);
+      if (e.BillableStatus) lines.push(`  Billable: ${e.BillableStatus}`);
+      if (e.Description) lines.push(`  Description: ${e.Description}`);
       return lines.join("\n");
     },
   },
