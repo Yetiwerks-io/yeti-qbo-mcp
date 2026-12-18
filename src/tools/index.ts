@@ -46,6 +46,9 @@ import {
   handleEditCustomer,
   handleCreateVendor,
   handleEditVendor,
+  handleCreateItem,
+  handleGetItem,
+  handleEditItem,
   handleDeleteEntity,
   handleAuthenticate,
 } from "./handlers/index.js";
@@ -98,6 +101,9 @@ toolHandlers.set("get_customer", (client, args) => handleGetCustomer(client, arg
 toolHandlers.set("edit_customer", (client, args) => handleEditCustomer(client, args as Parameters<typeof handleEditCustomer>[1]));
 toolHandlers.set("create_vendor", (client, args) => handleCreateVendor(client, args as Parameters<typeof handleCreateVendor>[1]));
 toolHandlers.set("edit_vendor", (client, args) => handleEditVendor(client, args as Parameters<typeof handleEditVendor>[1]));
+toolHandlers.set("create_item", (client, args) => handleCreateItem(client, args as Parameters<typeof handleCreateItem>[1]));
+toolHandlers.set("get_item", (client, args) => handleGetItem(client, args as Parameters<typeof handleGetItem>[1]));
+toolHandlers.set("edit_item", (client, args) => handleEditItem(client, args as Parameters<typeof handleEditItem>[1]));
 toolHandlers.set("delete_entity", (client, args) => handleDeleteEntity(client, args as Parameters<typeof handleDeleteEntity>[1]));
 
 const schemasByTool = new Map<string, ToolSchema>(

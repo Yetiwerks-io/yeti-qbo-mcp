@@ -12,8 +12,12 @@ export function formatUpdateResult(
   id: string,
   previousSyncToken: string | undefined,
   newSyncToken: string | undefined,
-  qboUrl: string
+  qboUrl?: string
 ): string {
+  // Not every entity has a confirmed app route (see urls.ts); omit the link
+  // rather than emit a guessed one.
+  const link = qboUrl ? [`View in QuickBooks: ${qboUrl}`] : [];
+
   const unchanged =
     previousSyncToken !== undefined &&
     newSyncToken !== undefined &&
@@ -24,13 +28,13 @@ export function formatUpdateResult(
       `${label} ${id}: no change.`,
       `QuickBooks accepted the update but the SyncToken did not advance (still ${newSyncToken}),`,
       "which means nothing in the payload differed from the stored record.",
-      `View in QuickBooks: ${qboUrl}`,
+      ...link,
     ].join("\n");
   }
 
   return [
     `${label} ${id} updated successfully.`,
     `New SyncToken: ${newSyncToken}`,
-    `View in QuickBooks: ${qboUrl}`,
+    ...link,
   ].join("\n");
 }

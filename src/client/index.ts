@@ -13,6 +13,7 @@ export type { AttemptRecord } from './write-barrier.js';
 export { withRetry, isRetryableError } from './throttle.js';
 export {
   clearLookupCache,
+  invalidateLookupCache,
   getDepartmentCache,
   getClassCache,
   getAccountCache,
@@ -25,6 +26,7 @@ export {
   resolveDepartmentId,
   collectAccountTree,
 } from './cache.js';
+export type { LookupCacheKind } from './cache.js';
 export {
   resolveAccountRef,
   resolveVendorRef,

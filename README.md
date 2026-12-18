@@ -340,6 +340,10 @@ QBO_INLINE_OUTPUT=true
 | **Vendors** | |
 | `create_vendor` | Create a vendor (contact, billing address, terms, account number, 1099 flag) |
 | `edit_vendor` | Sparse-update a vendor; `active: false` deactivates. Read vendors with `query` |
+| **Items** | |
+| `create_item` | Create a Service, NonInventory, or Inventory item; income/expense/asset accounts by name or number |
+| `get_item` | Fetch an item by ID or name, with its accounts shown by number, name, and type |
+| `edit_item` | Sparse-update an item (prices, descriptions, accounts, SKU, taxable); `active: false` deactivates |
 | **Delete** | |
 | `delete_entity` | Delete any transaction (journal entry, bill, invoice, deposit, sales receipt, expense, vendor credit, bill payment) |
 

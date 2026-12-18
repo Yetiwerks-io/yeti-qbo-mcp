@@ -46,6 +46,32 @@ export function clearLookupCache(): void {
   customerCacheByName.clear();
 }
 
+// Drop one name list's cached lookups after a create or edit on that list.
+// A rename or a deactivation would otherwise keep resolving through the stale
+// entry until the TTL ran out: a deactivated item would still land on new
+// invoice lines, and a new class would be "not found" for fifteen minutes.
+// Narrower than clearLookupCache so an item edit does not also force the
+// account and vendor lists to be refetched.
+export type LookupCacheKind = "item" | "employee" | "class" | "department";
+
+export function invalidateLookupCache(kind: LookupCacheKind): void {
+  switch (kind) {
+    case "item":
+      itemCacheById.clear();
+      itemCacheByName.clear();
+      break;
+    case "employee":
+      employeeCache = null;
+      break;
+    case "class":
+      classCache = null;
+      break;
+    case "department":
+      departmentCache = null;
+      break;
+  }
+}
+
 // Helper to extract entities from QB query response with type safety
 function extractQueryResults<T>(result: unknown, entityKey: string): T[] {
   const response = result as QBQueryResponse<T> | undefined;
