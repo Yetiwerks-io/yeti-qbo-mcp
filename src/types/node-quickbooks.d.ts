@@ -66,6 +66,27 @@ declare module "node-quickbooks" {
     findTaxAgencies(criteria: object | string, callback: Callback<unknown>): void;
     findCompanyInfos(criteria: object | string, callback: Callback<unknown>): void;
 
+    // Settings lists and tax (see handlers/term.ts, payment-method.ts, tax.ts,
+    // budget.ts, form-pdf.ts)
+    findPaymentMethods(criteria: object | string, callback: Callback<unknown>): void;
+    getPaymentMethod(id: string, callback: Callback<unknown>): void;
+    createPaymentMethod(paymentMethod: object, callback: Callback<unknown>): void;
+    updatePaymentMethod(paymentMethod: object, callback: Callback<unknown>): void;
+    findTerms(criteria: object | string, callback: Callback<unknown>): void;
+    findTerms(callback: Callback<unknown>): void;
+    getTerm(id: string, callback: Callback<unknown>): void;
+    createTerm(term: object, callback: Callback<unknown>): void;
+    updateTerm(term: object, callback: Callback<unknown>): void;
+    findTaxCodes(criteria: object | string, callback: Callback<unknown>): void;
+    findTaxRates(criteria: object | string, callback: Callback<unknown>): void;
+    findBudgets(criteria: object | string, callback: Callback<unknown>): void;
+    // GET /{entity}/{id}/pdf: node-quickbooks requests an arraybuffer, so the
+    // result is a Buffer on success. On failure the error body is a Buffer too.
+    getInvoicePdf(id: string, callback: Callback<unknown>): void;
+    getEstimatePdf(id: string, callback: Callback<unknown>): void;
+    getSalesReceiptPdf(id: string, callback: Callback<unknown>): void;
+    getCreditMemoPdf(id: string, callback: Callback<unknown>): void;
+
     // Create methods
     createBill(bill: object, callback: Callback<unknown>): void;
     createDeposit(deposit: object, callback: Callback<unknown>): void;

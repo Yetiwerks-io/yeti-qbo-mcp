@@ -55,3 +55,11 @@ export { handleCreateEmployee, handleGetEmployee, handleEditEmployee } from './e
 export { handleCreateClass, handleEditClass, handleCreateDepartment, handleEditDepartment } from './tracking-list.js';
 export { handleDeleteEntity } from './delete.js';
 export { handleAuthenticate } from './authenticate.js';
+
+// Apache-2.0-derived handlers (intuit/quickbooks-online-mcp-server); see NOTICE.
+export { handleCreateTerm, handleEditTerm } from './term.js';
+export { handleCreatePaymentMethod, handleEditPaymentMethod } from './payment-method.js';
+export { handleListTaxCodes, handleListTaxRates, handleListTaxAgencies } from './tax.js';
+export { handleGetFormPdf } from './form-pdf.js';
+export { handleListBudgets } from './budget.js';
+export { handleGetPreferences } from './preferences.js';
