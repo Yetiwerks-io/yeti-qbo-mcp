@@ -282,6 +282,7 @@ QBO_INLINE_OUTPUT=true
 | `QBO_CREDENTIAL_FILE` | `~/.quickbooks-mcp/credentials.json` | Custom credential file path. A leading `~` is expanded to your home directory, so it works in an MCP client's JSON `env` block where no shell is present to expand it. |
 | `QBO_INLINE_OUTPUT` | `false` | Return responses inline instead of writing to `/tmp` files. Required when using Claude Desktop or plugin environments where file-based output is not accessible to the model. |
 | `QBO_SANDBOX` | `false` | Use QuickBooks sandbox environment. Also switches the "View in QuickBooks" deep links to `app.sandbox.qbo.intuit.com` so they cannot open the production company. |
+| `QBO_CONFIRM_SECRET` | random per process | HMAC key for `delete_entity` confirmation tokens. Set it (any long random string, kept secret) when the preview and confirm calls may hit different processes, e.g. Lambda containers. |
 | `AWS_REGION` | `us-east-2` | AWS region (aws mode) |
 | `QBO_SECRET_NAME` | `prod/qbo` | Secrets Manager secret name (aws mode) |
 | `QBO_COMPANY_ID_PARAM` | `/prod/qbo/company_id` | SSM parameter path (aws mode) |
@@ -341,7 +342,23 @@ QBO_INLINE_OUTPUT=true
 | `create_vendor` | Create a vendor (contact, billing address, terms, account number, 1099 flag) |
 | `edit_vendor` | Sparse-update a vendor; `active: false` deactivates. Read vendors with `query` |
 | **Delete** | |
-| `delete_entity` | Delete any transaction (journal entry, bill, invoice, deposit, sales receipt, expense, vendor credit, bill payment) |
+| `delete_entity` | Void, delete or deactivate a record behind a two-step confirmation token: voids invoices, sales receipts, received payments and bill payments (delete optional); deletes journal entries, bills, deposits, expenses, vendor credits and attachments; deactivates customers, vendors, employees and items |
+
+### Deleting Is Two Steps
+
+`delete_entity` never changes anything on its first call. Without a
+`confirmation_token` it reads the record, describes it, says what will happen
+(voided, permanently deleted, or made inactive) and returns a token valid for 10
+minutes. Only a second call carrying that token acts — and only if the record's
+`SyncToken` is unchanged since the preview, the token was issued for the same
+`entity_type`, `id` and `action`, and it has not expired or been used. Any
+mismatch is refused with nothing changed; start again from the preview. The
+older `confirm: true` flag is still accepted but no longer acts on its own.
+
+Tokens are signed with a random per-process key unless `QBO_CONFIRM_SECRET` is
+set. On Lambda (or any deployment where the preview and the confirmation may be
+served by different processes) set `QBO_CONFIRM_SECRET`, or a token issued by one
+container is refused by the next.
 
 ### Naming Vendors, Customers, and Employees
 

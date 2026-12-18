@@ -282,6 +282,13 @@ the preview needs the summary) and hands the delete method a fresh
 `{ Id, SyncToken }` object, for every entity type — the extension blocks differ
 per entity, the hazard does not.
 
+Voids have the same hazard. `voidInvoice` (`?operation=void`) branches on its
+argument exactly like `delete`, so it is handed `{ Id, SyncToken }` too. Sales
+receipts, payments and bill payments void through a sparse update instead —
+`{ Id, SyncToken, sparse: true, void: true }`, which `node-quickbooks`'
+`module.update` strips of `void` and sends as `?operation=update&include=void`.
+Name-list deactivation is the same minimal sparse update with `Active: false`.
+
 ## Entity Attribution Is Four Different Fields
 
 "Which vendor/customer/employee is this for" is one column in the QBO UI and

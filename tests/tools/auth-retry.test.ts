@@ -207,7 +207,10 @@ describe("write call sites", () => {
     // into being retried, and nothing else in the suite would notice — so the
     // convention is asserted against the source itself.
     const handlerDir = path.join(repoRoot(), "src", "tools", "handlers");
-    const writeCall = /client\.(?:create|update)[A-Za-z]+\(|config\.deleteMethod/;
+    // delete_entity dispatches by method name — `(client as any)[method](body, cb)` —
+    // for its delete, void and deactivate writes; match the dispatch, not the
+    // config property names it is chosen from.
+    const writeCall = /client\.(?:create|update)[A-Za-z]+\(|\)\[(?:config\.deleteMethod|method)\]\(/;
     const unguarded: string[] = [];
 
     for (const file of readdirSync(handlerDir).filter((f) => f.endsWith(".ts"))) {
