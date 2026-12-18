@@ -325,6 +325,8 @@ The flags work in a `.env` file or in the MCP config `env` block:
 | `QBO_DISABLE_DELETE` | `false` | Turn off `delete_entity`. |
 | `QBO_SANDBOX` | `false` | Use QuickBooks sandbox environment. Also switches the "View in QuickBooks" deep links to `app.sandbox.qbo.intuit.com` so they cannot open the production company. |
 | `QBO_CONFIRM_SECRET` | random per process | HMAC key for `delete_entity` confirmation tokens. Set it (any long random string, kept secret) when the preview and confirm calls may hit different processes, e.g. Lambda containers. |
+| `QBO_PDF_OUTPUT_DIR` | - | Directory `get_form_pdf`'s `output_path` may write into (local only). Unset: PDFs go to the session temp directory. |
+| `QBO_PDF_MAX_BYTES` | `10485760` | Largest PDF `get_form_pdf` will accept. |
 | `AWS_REGION` | `us-east-2` | AWS region (aws mode) |
 | `QBO_SECRET_NAME` | `prod/qbo` | Secrets Manager secret name (aws mode) |
 | `QBO_COMPANY_ID_PARAM` | `/prod/qbo/company_id` | SSM parameter path (aws mode) |
@@ -429,6 +431,17 @@ The flags work in a `.env` file or in the MCP config `env` block:
 | `edit_class` | Rename, re-parent, or deactivate (`active: false`) a class |
 | `create_department` | Create a department/location, optionally nested under a parent |
 | `edit_department` | Rename, re-parent, or deactivate (`active: false`) a department/location |
+| **Settings, tax and budgets** (Apache-2.0-derived, see [NOTICE](NOTICE)) | |
+| `create_term` | Create a payment term (STANDARD: due in N days; DATE_DRIVEN: due on a day of the month), with an optional early-payment discount |
+| `edit_term` | Sparse-update a term (days, discount, name); `active: false` deactivates |
+| `create_payment_method` | Create a payment method (credit card or not) |
+| `edit_payment_method` | Rename, retype, or deactivate a payment method |
+| `list_tax_codes` | Tax codes with their rates, agencies and combined percentage resolved |
+| `list_tax_rates` | Tax rates with agency and effective-date history |
+| `list_tax_agencies` | Tax agencies and what they track |
+| `get_form_pdf` | PDF of an invoice, estimate, sales receipt or credit memo: saved to a file locally, base64 on request remotely |
+| `list_budgets` | Budgets with per-account and per-period totals |
+| `get_preferences` | Company settings that matter: book close date, cash/accrual basis, class/location tracking, sales tax, fiscal year |
 | **Delete** | |
 | `delete_entity` | Void, delete or deactivate a record behind a two-step confirmation token: voids invoices, sales receipts, refund receipts, received payments and bill payments (delete optional); deletes journal entries, bills, estimates, credit memos, purchase orders, time activities, deposits, expenses, vendor credits and attachments; deactivates customers, vendors, employees and items |
 
@@ -538,3 +551,11 @@ Authorization codes are only valid for a few minutes. Start the OAuth flow again
 - Ensure `.env` file has `QBO_CREDENTIAL_MODE=aws`
 - Check your AWS credentials and permissions
 - Verify the secret and parameter names match your configuration
+
+## License
+
+MIT (see [LICENSE](LICENSE)), except the files listed in [NOTICE](NOTICE), which
+are derived from Intuit's
+[quickbooks-online-mcp-server](https://github.com/intuit/quickbooks-online-mcp-server)
+and remain under the Apache License 2.0
+([copy](third_party/intuit-quickbooks-online-mcp-server/LICENSE)).

@@ -1,0 +1,31 @@
+yeti-qbo-mcp
+Copyright (c) 2025 William N. Green (quickbooks-mcp, MIT; see LICENSE)
+Modifications copyright (c) 2026 Yetiwerks
+
+This product includes software derived from intuit/quickbooks-online-mcp-server
+  https://github.com/intuit/quickbooks-online-mcp-server
+  at commit e63ce78332b6b583711cf03844888a5b0fbd0ef7
+  Copyright 2025 Intuit, Inc.
+  Licensed under the Apache License, Version 2.0; a copy of the license is in
+  third_party/intuit-quickbooks-online-mcp-server/LICENSE
+
+The derived files carry a header naming their origin and stating that they
+were modified by Yetiwerks. They are:
+
+  src/tools/definitions-intuit.ts
+  src/tools/handlers/term.ts
+  src/tools/handlers/payment-method.ts
+  src/tools/handlers/tax.ts
+  src/tools/handlers/form-pdf.ts
+  src/tools/handlers/budget.ts
+  src/tools/handlers/preferences.ts
+
+Those files, and only those, are distributed under the Apache License,
+Version 2.0. The rest of this repository remains under the MIT License.
+Modifications to the derived files: adapted to this server's tool registry,
+argument validation, annotations and write-safety categories; writes preview
+by default (draft) and fetch a fresh SyncToken instead of taking one from the
+caller; inputs are range-checked; reads resolve cross-references (tax codes to
+their rates, rates to their agencies) and render summaries; the PDF tool
+honours the stdio/HTTP output modes and covers estimates, sales receipts and
+credit memos as well as invoices.

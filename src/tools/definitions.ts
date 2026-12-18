@@ -3,6 +3,8 @@
 // get_report's enum is the catalog itself, so the advertised list and the
 // dispatch can never drift apart.
 import { REPORT_NAMES } from "../reports/catalog.js";
+// Apache-2.0-derived tool schemas; see that file's header and NOTICE.
+import { intuitToolDefinitions } from "./definitions-intuit.js";
 
 // MCP tool annotations, which clients such as claude.ai and Claude Desktop use
 // to group a connector's tools into read-only and write permissions. They are
@@ -3312,4 +3314,5 @@ export const toolDefinitions = [
       required: ["id"],
     },
   },
+  ...intuitToolDefinitions,
 ];

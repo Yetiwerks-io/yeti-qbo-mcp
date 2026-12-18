@@ -86,6 +86,16 @@ import {
   handleEditDepartment,
   handleDeleteEntity,
   handleAuthenticate,
+  handleCreateTerm,
+  handleEditTerm,
+  handleCreatePaymentMethod,
+  handleEditPaymentMethod,
+  handleListTaxCodes,
+  handleListTaxRates,
+  handleListTaxAgencies,
+  handleGetFormPdf,
+  handleListBudgets,
+  handleGetPreferences,
 } from "./handlers/index.js";
 
 export { toolDefinitions } from "./definitions.js";
@@ -175,6 +185,17 @@ toolHandlers.set("edit_class", (client, args) => handleEditClass(client, args as
 toolHandlers.set("create_department", (client, args) => handleCreateDepartment(client, args as Parameters<typeof handleCreateDepartment>[1]));
 toolHandlers.set("edit_department", (client, args) => handleEditDepartment(client, args as Parameters<typeof handleEditDepartment>[1]));
 toolHandlers.set("delete_entity", (client, args) => handleDeleteEntity(client, args as Parameters<typeof handleDeleteEntity>[1]));
+// Apache-2.0-derived tools (intuit/quickbooks-online-mcp-server); see NOTICE.
+toolHandlers.set("create_term", (client, args) => handleCreateTerm(client, args as Parameters<typeof handleCreateTerm>[1]));
+toolHandlers.set("edit_term", (client, args) => handleEditTerm(client, args as Parameters<typeof handleEditTerm>[1]));
+toolHandlers.set("create_payment_method", (client, args) => handleCreatePaymentMethod(client, args as Parameters<typeof handleCreatePaymentMethod>[1]));
+toolHandlers.set("edit_payment_method", (client, args) => handleEditPaymentMethod(client, args as Parameters<typeof handleEditPaymentMethod>[1]));
+toolHandlers.set("list_tax_codes", (client, args) => handleListTaxCodes(client, args as Parameters<typeof handleListTaxCodes>[1]));
+toolHandlers.set("list_tax_rates", (client, args) => handleListTaxRates(client, args as Parameters<typeof handleListTaxRates>[1]));
+toolHandlers.set("list_tax_agencies", (client, args) => handleListTaxAgencies(client, args as Parameters<typeof handleListTaxAgencies>[1]));
+toolHandlers.set("get_form_pdf", (client, args) => handleGetFormPdf(client, args as Parameters<typeof handleGetFormPdf>[1]));
+toolHandlers.set("list_budgets", (client, args) => handleListBudgets(client, args as Parameters<typeof handleListBudgets>[1]));
+toolHandlers.set("get_preferences", (client, args) => handleGetPreferences(client, args as Parameters<typeof handleGetPreferences>[1]));
 
 const schemasByTool = new Map<string, ToolSchema>(
   allToolDefinitions.map((t) => [t.name, t.inputSchema as unknown as ToolSchema])
