@@ -1848,23 +1848,42 @@ export const toolDefinitions = [
   },
   {
     name: "delete_entity",
-    annotations: { title: "Delete QuickBooks transaction", ...DELETE },
-    description: "Permanently delete a QuickBooks transaction. Supports journal entries, bills, invoices, deposits, sales receipts, expenses, vendor credits, bill payments, and attachments. Uses a two-step flow: first call previews what will be deleted, second call with confirm=true executes the deletion. Note: Customers cannot be deleted — use edit_customer with active=false to deactivate instead.",
+    annotations: { title: "Void, delete or deactivate a QuickBooks record", ...DELETE },
+    description:
+      "Void, permanently delete, or deactivate a QuickBooks record, behind a two-step confirmation. " +
+      "Step 1: call with entity_type and id (and optionally action) and NO confirmation_token — nothing is changed; " +
+      "the response describes the record, says exactly what will happen, and returns a confirmation_token (valid 10 minutes, single use). " +
+      "Show that preview to the user. Step 2: only if they agree, call again with the same entity_type, id and action plus confirmation_token. " +
+      "The token is refused if the record changed since the preview, if it was issued for a different record or action, or if it expired or was already used; " +
+      "in each case nothing is changed and you must start again from step 1. " +
+      "Default action by type — void (amounts zeroed, record kept; delete also allowed): invoice, sales_receipt, payment, bill_payment. " +
+      "Delete only: journal_entry, bill, deposit, expense, vendor_credit, attachable. " +
+      "Deactivate only (reversible; name lists cannot be deleted in QuickBooks): customer, vendor, employee, item. " +
+      "confirm=true is still accepted but no longer acts on its own: without a confirmation_token it only returns the preview.",
     inputSchema: {
       type: "object",
       properties: {
         entity_type: {
           type: "string",
-          enum: ["journal_entry", "bill", "invoice", "deposit", "sales_receipt", "expense", "vendor_credit", "bill_payment", "attachable"],
-          description: "The type of entity to delete.",
+          enum: ["journal_entry", "bill", "invoice", "deposit", "sales_receipt", "expense", "vendor_credit", "bill_payment", "payment", "attachable", "customer", "vendor", "employee", "item"],
+          description: "The type of record. payment is a received customer payment (see receive_payment); customer, vendor, employee and item are name lists and can only be deactivated.",
         },
         id: {
           type: "string",
-          description: "The entity ID to delete.",
+          description: "The record ID.",
+        },
+        action: {
+          type: "string",
+          enum: ["void", "delete", "deactivate"],
+          description: "What to do. Defaults to void for invoice, sales_receipt, payment and bill_payment (which also allow delete), delete for the other transactions, and deactivate for name lists. Pass the same value on both steps.",
+        },
+        confirmation_token: {
+          type: "string",
+          description: "The token returned by the preview (step 1). Omit it to get a preview; pass it back unchanged to carry out the previewed action.",
         },
         confirm: {
           type: "boolean",
-          description: "If true, execute the deletion. If false (default), show a preview of what will be deleted.",
+          description: "Deprecated. Has no effect on its own; a confirmation_token from the preview is required to change anything.",
         },
       },
       required: ["entity_type", "id"],
