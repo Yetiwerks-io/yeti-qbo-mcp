@@ -15,6 +15,8 @@ import {
   handleGetTrialBalance,
   handleGetReport,
   handleReceivePayment,
+  handleGetPayment,
+  handleEditPayment,
   handleCreateTransfer,
   handleQueryAccountTransactions,
   handleAccountPeriodSummary,
@@ -67,6 +69,8 @@ toolHandlers.set("get_balance_sheet", (client, args) => handleGetBalanceSheet(cl
 toolHandlers.set("get_trial_balance", (client, args) => handleGetTrialBalance(client, args as Parameters<typeof handleGetTrialBalance>[1]));
 toolHandlers.set("get_report", (client, args) => handleGetReport(client, args as Parameters<typeof handleGetReport>[1]));
 toolHandlers.set("receive_payment", (client, args) => handleReceivePayment(client, args as Parameters<typeof handleReceivePayment>[1]));
+toolHandlers.set("get_payment", (client, args) => handleGetPayment(client, args as { id: string }));
+toolHandlers.set("edit_payment", (client, args) => handleEditPayment(client, args as Parameters<typeof handleEditPayment>[1]));
 toolHandlers.set("create_transfer", (client, args) => handleCreateTransfer(client, args as Parameters<typeof handleCreateTransfer>[1]));
 toolHandlers.set("query_account_transactions", (client, args) => handleQueryAccountTransactions(client, args as Parameters<typeof handleQueryAccountTransactions>[1]));
 toolHandlers.set("account_period_summary", (client, args) => handleAccountPeriodSummary(client, args as Parameters<typeof handleAccountPeriodSummary>[1]));

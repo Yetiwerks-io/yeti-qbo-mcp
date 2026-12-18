@@ -335,6 +335,8 @@ QBO_INLINE_OUTPUT=true
 | **Bill Payments** | |
 | `create_bill_payment` | Pay bills and apply vendor credits (the QBO "check" / pay-bills flow) |
 | `receive_payment` | Record a customer payment against open invoices (A/R counterpart to `create_bill_payment`); each line defaults to the invoice's open balance |
+| `get_payment` | Fetch a customer payment by ID: deposit account, invoices/credit memos applied, unapplied amount, deposited or not |
+| `edit_payment` | Sparse-edit a customer payment's header, or re-apply it across the customer's invoices (total unchanged; before/after preview) |
 | `create_transfer` | Move money between two of the company's own accounts (bank↔bank, credit-card paydown) |
 | `get_bill_payment` | Fetch a bill payment by ID; flags unapplied amounts |
 | **Vendors** | |
