@@ -48,6 +48,13 @@ describe("line class", () => {
     assert.deepEqual(lines[0].SalesItemLineDetail.ClassRef, { value: "200", name: "North" });
   });
 
+  it("resolves a line's item_id on a cold cache", async () => {
+    const { client, rec } = fakeSalesClient();
+    await handleCreateInvoice(client, { ...invoiceArgs, lines: [{ item_id: "2", amount: 5 }], draft: false });
+    const lines = rec.created[0].body.Line as Array<{ SalesItemLineDetail: Record<string, unknown> }>;
+    assert.deepEqual(lines[0].SalesItemLineDetail.ItemRef, { value: "2", name: "Widget" });
+  });
+
   it("refuses an unknown class before writing", async () => {
     const { client, rec } = fakeSalesClient();
     await assert.rejects(
