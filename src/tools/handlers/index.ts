@@ -9,6 +9,8 @@ export {
   handleGetTrialBalance,
 } from './reports.js';
 export { handleGetReport } from './report.js';
+export { handleGetAging } from './aging.js';
+export { handleGetEntityRanking } from './ranking.js';
 export { handleReceivePayment } from './payment.js';
 export { handleCreateTransfer } from './transfer.js';
 export { handleQueryAccountTransactions } from './account-transactions.js';

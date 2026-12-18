@@ -33,7 +33,7 @@ const MAX_ROWS_CEILING = 2000;
 // itself, rather than silently changing what was asked for.
 const SAFE_CRITERION = /^[A-Za-z0-9_,:. -]+$/;
 
-function criterion(name: string, value: string): string {
+export function criterion(name: string, value: string): string {
   if (!SAFE_CRITERION.test(value)) {
     throw new Error(
       `Invalid ${name} "${value}": report criteria may contain only letters, ` +

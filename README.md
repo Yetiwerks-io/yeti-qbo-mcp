@@ -345,6 +345,8 @@ The flags work in a `.env` file or in the MCP config `env` block:
 | `get_balance_sheet` | Balance Sheet report |
 | `get_trial_balance` | Trial Balance report (`flags: true` adds a close-review pass for wrong-side and uncategorized/suspense balances) |
 | `get_report` | Any of 24 other QuickBooks reports — A/R and A/P aging, customer and vendor balances, transaction lists, general ledger, journal, sales by customer/item/class/department, cash flow, and the detail variants |
+| `get_aging` | A/R or A/P aging, parsed: bucket totals and share, total past due, customers/vendors ranked most overdue first, filters (`min_balance`, `only_past_due`); `detail: true` lists open items with days past due, grouped by customer/vendor. Totals are checked against the report's own total row |
+| `get_entity_ranking` | Customers ranked by sales or vendors by expenses — top N with share and cumulative share of the total, cash or accrual |
 | `query_account_transactions` | All transactions affecting a specific account (13 posting entity types, paginated, optional sub-account rollup; see `docs/entity-coverage.md` for limits) |
 | `account_period_summary` | Period summary for an account (opening/closing balance, debits, credits, count) |
 | **Journal Entries** | |

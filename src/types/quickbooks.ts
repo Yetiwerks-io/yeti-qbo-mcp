@@ -159,7 +159,9 @@ export interface QBReport {
     Option?: Array<{ Name: string; Value: string }>;
   };
   Columns?: {
-    Column?: Array<{ ColTitle?: string; ColType?: string }>;
+    // MetaData carries a stable ColKey ("current", "total", "due_date", …) that
+    // survives a localized or renamed ColTitle; not every report sends it.
+    Column?: Array<{ ColTitle?: string; ColType?: string; MetaData?: Array<{ Name?: string; Value?: string }> }>;
   };
   Rows?: {
     Row?: QBReportRow[];
